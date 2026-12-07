@@ -312,6 +312,13 @@ def test_cancel_requires_the_job_token(client, season_player):
     )
 
 
+def test_admin_token_can_cancel_any_job(client, season_player):
+    jid = client.post(f"{API}/simulations", json=_sim_body(client, season_player)).json()["job_id"]
+    assert client.post(f"{API}/jobs/{jid}/cancel", headers={"X-Admin-Token": "wrong"}).status_code == 403
+    r = client.post(f"{API}/jobs/{jid}/cancel", headers={"X-Admin-Token": ADMIN_TOKEN})
+    assert r.status_code == 200 and r.json()["status"] == "cancelled"
+
+
 def test_overview_compares_with_salary_or_market_estimate(client):
     meta = client.get("/api/v1/meta").json()
     seen = set()

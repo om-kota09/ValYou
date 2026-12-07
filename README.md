@@ -107,7 +107,7 @@ backend/src/valyou/
   explain/          per-feature attributions
   simulation/       Scenario Lab engine
   jobs/             database-backed job queue and worker
-  api/              FastAPI app (/api/v1)
+  api/              FastAPI app; routes/ has one module per area (/api/v1)
 backend/tests/      pytest suite
 apps/web/e2e/       Playwright tests
 deploy/             Cloud Run and container setup
