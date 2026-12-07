@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Single-container ValYou for hosts that run one image (Cloud Run, Hugging Face Spaces): nginx
+# Single-container ValYou for hosts that run one image (Cloud Run): nginx
 # (web + /api proxy) on $PORT, the API and the job worker on SQLite. Real data is downloaded and
 # models are trained at build time, so every restart (these hosts have ephemeral disks) starts
 # from a complete snapshot. Run exactly one instance: each container has its own SQLite database.

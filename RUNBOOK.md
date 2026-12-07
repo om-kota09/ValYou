@@ -184,5 +184,4 @@ bash deploy/cloudrun/deploy.sh      # ~13 min: Cloud Build downloads data and tr
   data. Run it now with `gcloud scheduler jobs run valyou-daily-refresh --location us-central1`;
   pause it with `gcloud scheduler jobs pause ...`. Builds are tagged `valyou-scheduled-refresh`.
 - Wikipedia and Wikimedia fetches can be turned off with `VALYOU_FETCH_WIKI=false` (offline builds).
-- Artifact Registry keeps the three newest images. The same image also runs on a Hugging Face Docker
-  Space (`deploy/huggingface/deploy.py`), which needs a PRO subscription.
+- Artifact Registry keeps the three newest images.
