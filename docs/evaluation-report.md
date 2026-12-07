@@ -7,6 +7,8 @@ test rows inside the 80% interval (target 0.80).
 ## Contribution (target: next-season RAPTOR total, points per 100 possessions)
 
 Test season 2021-22 (371 players), validation 2019-20 (352).
+The live champion (trained 2026-10-21) reproduces these numbers exactly; the PyTorch row is from an
+earlier local run, because the deployed image does not train it.
 
 | Model | Val MAE | Test MAE | Test MAE 90% CI | Spearman | 80% coverage | Mean width |
 |---|---:|---:|---|---:|---:|---:|
@@ -14,7 +16,7 @@ Test season 2021-22 (371 players), validation 2019-20 (352).
 | Shrunk plus-minus | 2.016 | 2.042 | 1.89 to 2.21 | 0.32 | 0.88 | 7.67 |
 | **Ridge (champion)** | **1.641** | **1.689** | **1.56 to 1.82** | **0.55** | **0.85** | **6.17** |
 | LightGBM | 1.673 | 1.720 | 1.59 to 1.85 | 0.54 | 0.85 | 6.15 |
-| PyTorch MLP | 1.665 | 1.738 | 1.61 to 1.87 | 0.53 | 0.80 | 6.01 |
+| PyTorch MLP (earlier run) | 1.665 | 1.738 | 1.61 to 1.87 | 0.53 | 0.80 | 6.01 |
 
 **Reference, not servable**: carrying forward the player's *current* RAPTOR (rescaled on training
 data) scores test MAE 1.763. The champion, which sees only box scores, beats it by about 4%, and
@@ -39,18 +41,22 @@ evidence 1.82 (56) vs 1.67 with a prior season (315).
 
 ## Market (target: salary ÷ cap)
 
-Test season 2019-20 (377 players), validation 2017-18 (363).
+Test season 2019-20 (377 players), validation 2017-18 (363). These are the live champion's numbers
+(trained 2026-10-21 with the accolade features); the PyTorch row is from the earlier run without them.
 
 | Model | Val MAE | Test MAE | Test MAE 90% CI | Spearman | 80% coverage | Mean width |
 |---|---:|---:|---|---:|---:|---:|
 | Weighted mean | 0.0638 | 0.0656 | 0.061 to 0.070 | n/a | 0.78 | 0.198 |
 | Shrunk plus-minus | 0.0579 | 0.0594 | 0.055 to 0.063 | 0.31 | 0.77 | 0.193 |
-| Ridge | 0.0364 | 0.0401 | 0.037 to 0.043 | 0.70 | 0.82 | 0.134 |
-| **LightGBM (champion)** | **0.0315** | **0.0352** | **0.032 to 0.038** | **0.73** | **0.82** | **0.112** |
-| PyTorch MLP | 0.0343 | 0.0364 | 0.033 to 0.039 | 0.72 | 0.83 | 0.118 |
+| Ridge | 0.0369 | 0.0368 | 0.034 to 0.039 | 0.71 | 0.84 | 0.129 |
+| **LightGBM (champion)** | **0.0319** | **0.0344** | **0.031 to 0.037** | **0.73** | **0.82** | **0.107** |
+| PyTorch MLP (earlier run) | 0.0343 | 0.0364 | 0.033 to 0.039 | 0.72 | 0.83 | 0.118 |
 
-At the 2019-20 cap ($109.1M), a test MAE of 0.035 of cap is about $3.8M. Errors are much larger for
-25+ mpg players (0.053 of cap) than for bench players (0.022), mostly because rookie-scale stars and
+Adding accolades changed the champion only slightly on these splits: test MAE 0.0352 before,
+0.0344 after, and a narrower interval (mean width 0.112 to 0.107).
+
+At the 2019-20 cap ($109.1M), a test MAE of 0.034 of cap is about $3.8M. Errors are much larger for
+25+ mpg players (0.050 of cap) than for bench players (0.013 under 15 mpg), mostly because rookie-scale stars and
 max contracts follow rules the model cannot see.
 
 ## Coverage at in-season cutoffs
@@ -58,7 +64,8 @@ max contracts follow rules the model cannot see.
 Intervals are calibrated on end-of-season features, but the app serves estimates at every monthly
 snapshot. `uv run valyou coverage-by-cutoff` replays the champions at each snapshot of the held-out
 feature seasons, using only games on or before the cutoff, against the same targets as training.
-Results are written to `models/metadata/coverage-by-cutoff.json`.
+Results are written to `models/metadata/coverage-by-cutoff.json`. The stored file and the tables below
+were measured with the 2026-09-29 champions (`data_version 9bb06c9de494`).
 
 Contribution (ridge), 80% interval:
 

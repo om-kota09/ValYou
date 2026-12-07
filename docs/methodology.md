@@ -34,7 +34,7 @@ rate = (window_count + prior_rate · k) / (window_possessions + k)
 
 `k` is fitted by maximizing out-of-sample prediction of the rest of the season from early-season
 evidence (seasons 2011-12 to 2015-16 only): **k_box = 1,000 possessions, k_pm = 2,000 possessions**
-(`models/metadata/shrinkage-9bb06c9de494.json`). Small windows therefore move the estimate only a
+(`models/metadata/shrinkage-*.json`). Small windows therefore move the estimate only a
 little, and a single hot game cannot swing it.
 
 Rates are always **pooled** (sum of counts ÷ sum of on-court possessions), never averages of
@@ -86,7 +86,8 @@ V_i   = B + (Budget − N · B) · max(PAR_i, 0) / Σ_j max(PAR_j, 0)
 **Conservation**: `Σ V_i = Budget` exactly for every stored pool (tested). Players at or below
 replacement receive exactly `B`. Value is monotone in PAR.
 
-**Budget**: for seasons with salary data (2010-11 to 2019-20) the budget is the *estimated league
+**Budget**: for seasons with salary data (2010-11 to 2019-20 from the bundled source, through
+2025-26 when the optional Kaggle salaries are loaded) the budget is the *estimated league
 payroll*: the sum of reported salaries of pool players divided by the share of league minutes those
 players cover (only seasons with at least 60% coverage). For later seasons it is extrapolated as
 `30 × cap × median(payroll / (30 × cap))` from the covered seasons, and the baseline as the median
@@ -113,7 +114,7 @@ values are **not additive** across hypothetical scenarios.
 - Intervals are calibrated at season end. Replaying the champions at every monthly cutoff of the
   held-out seasons gives 80% coverage between 0.77 and 0.83 (evaluation report, "Coverage at
   in-season cutoffs"), so no early-season widening is applied.
-- Budgets after 2019-20 are extrapolated from the cap, not observed payrolls.
+- Seasons without salary data use budgets extrapolated from the cap, not observed payrolls.
 - Surplus compares against one season's reported salary. It says nothing about contract length,
   guarantees, or whether the contract was sensible when signed.
 
@@ -121,7 +122,9 @@ values are **not additive** across hypothetical scenarios.
 
 A separate model predicts salary ÷ cap for season *s* from features through season *s − 1* (what a
 team could observe before paying). Target rows flagged as repeated prior-season amounts are
-excluded. Splits: train 2011-12 to 2016-17, validation 2017-18, calibration 2018-19, test 2019-20.
+excluded. Inputs are the contribution model's 21 box-score features plus nine accolade features
+(All-Star, All-NBA and All-Defensive selections, MVP vote share, award wins, supermax eligibility).
+Splits: train 2011-12 to 2016-17, validation 2017-18, calibration 2018-19, test 2019-20.
 It is trained on annual salary snapshots, not signing events, and knows nothing about rookie-scale,
 minimum or max contract rules, so it describes typical pay for a profile rather than a negotiated
 price.

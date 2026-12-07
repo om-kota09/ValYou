@@ -7,7 +7,9 @@ Every file's URL, retrieval time, byte size, SHA-256 and row count is stored in 
 hash over those file hashes. Only the allowlisted host `raw.githubusercontent.com` can be fetched;
 there is no route that accepts an arbitrary URL.
 
-Retrieved for the current snapshot: **2026-09-29 06:12 UTC**, `data_version = 9bb06c9de494`.
+The live site rebuilds its data in each deploy; the footer shows when it was last refreshed and the
+current `data_version`. The coverage and quality counts below are from the 2026-09-29 snapshot
+(`data_version = 9bb06c9de494`) built from the three bundled sources.
 
 | Source key | What | Coverage used | Rights / terms |
 |---|---|---|---|

@@ -51,7 +51,7 @@ data from 2011-12 to 2015-16, so one big game barely moves a player's estimate.
 **Contribution.** A ridge regression on 21 box-score, role and availability features predicts a
 player's next-season RAPTOR (FiveThirtyEight's points-per-100-possessions impact metric). Five
 candidates were trained on chronological splits: a weighted mean, a shrunk plus-minus baseline,
-ridge, LightGBM and a small PyTorch MLP. The simplest model within 0.5% of the best validation error
+ridge, LightGBM and an optional small PyTorch MLP. The simplest model within 0.5% of the best validation error
 is served, and ridge won. On the held-out 2021-22 season its MAE is 1.69, against 1.76 for just
 carrying a player's current RAPTOR forward. Intervals are split-conformal, calibrated on a separate
 season and bucketed by minutes per game.

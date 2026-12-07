@@ -1,5 +1,5 @@
 {
-  "version": "contribution-ridge-9bb06c9de494-fv1-20260929070301",
+  "version": "contribution-ridge-2964ca97e470-fv1-20261021111223",
   "kind": "contribution",
   "algorithm": "ridge",
   "target": "Next-season FiveThirtyEight RAPTOR total (points per 100 possessions relative to league average), players with >= 250 target-season minutes, weighted by min(target minutes, 2500)/2500. RAPTOR is itself an estimate combining box-score and on/off data; it is used as the best available public impact target, not as ground truth.",
@@ -133,7 +133,7 @@
     }
   ],
   "feature_version": "fv1",
-  "data_version": "9bb06c9de494",
+  "data_version": "2964ca97e470",
   "shrinkage": {
     "k_box": 1000.0,
     "k_pm": 2000.0,
@@ -279,7 +279,7 @@
         "n_boot": 300,
         "block": "player"
       },
-      "fit_seconds": 7.44,
+      "fit_seconds": 11.88,
       "training_info": null
     },
     {
@@ -331,7 +331,7 @@
         "n_boot": 300,
         "block": "player"
       },
-      "fit_seconds": 7.42,
+      "fit_seconds": 12.02,
       "training_info": null
     },
     {
@@ -402,19 +402,19 @@
         "n": 367,
         "conformal": {
           "<15 mpg": {
-            "q": 4.041865929869887,
+            "q": 4.041865929869874,
             "n": 50
           },
           "15-25 mpg": {
-            "q": 3.298709180161168,
+            "q": 3.2987091801612376,
             "n": 146
           },
           "25+ mpg": {
-            "q": 2.8268499775992697,
+            "q": 2.8268499775987386,
             "n": 171
           },
           "all": {
-            "q": 3.003077161921817,
+            "q": 3.003077161921934,
             "n": 367
           }
         }
@@ -434,7 +434,7 @@
         "n_boot": 300,
         "block": "player"
       },
-      "fit_seconds": 8.14,
+      "fit_seconds": 12.81,
       "training_info": null
     },
     {
@@ -564,93 +564,8 @@
         "n_boot": 300,
         "block": "player"
       },
-      "fit_seconds": 10.15,
+      "fit_seconds": 17.78,
       "training_info": null
-    },
-    {
-      "algorithm": "torch_mlp",
-      "description": "PyTorch tabular MLP (2 hidden layers, early stopping)",
-      "servable": true,
-      "params": {
-        "hidden": [
-          32
-        ],
-        "dropout": 0.0
-      },
-      "tuning": [
-        {
-          "params": {
-            "hidden": [
-              32
-            ],
-            "dropout": 0.0
-          },
-          "cv_mae": 1.658
-        },
-        {
-          "params": {
-            "hidden": [
-              64,
-              32
-            ],
-            "dropout": 0.1
-          },
-          "cv_mae": 1.676
-        }
-      ],
-      "validation": {
-        "n": 352,
-        "mae": 1.6645,
-        "rmse": 2.0781,
-        "spearman": 0.5614,
-        "bias": 0.1931
-      },
-      "calibration": {
-        "n": 367,
-        "conformal": {
-          "<15 mpg": {
-            "q": 3.840563166985312,
-            "n": 50
-          },
-          "15-25 mpg": {
-            "q": 3.247226790787126,
-            "n": 146
-          },
-          "25+ mpg": {
-            "q": 2.746155013061408,
-            "n": 171
-          },
-          "all": {
-            "q": 3.099525170705263,
-            "n": 367
-          }
-        }
-      },
-      "test": {
-        "n": 371,
-        "mae": 1.7381,
-        "rmse": 2.2576,
-        "spearman": 0.533,
-        "bias": 0.3843,
-        "interval_coverage": 0.8023,
-        "interval_mean_width": 6.0101,
-        "mae_ci90": [
-          1.6125,
-          1.873
-        ],
-        "n_boot": 300,
-        "block": "player"
-      },
-      "fit_seconds": 13.0,
-      "training_info": {
-        "epochs_run": 69,
-        "best_val_loss_std_units": 0.48842597007751465,
-        "train_seconds": 0.68,
-        "torch_version": "2.14.0+cu130",
-        "device": "cpu",
-        "seed": 601,
-        "internal_holdout_rows": 363
-      }
     }
   ],
   "references": {
@@ -682,8 +597,7 @@
       "mean": 2.2186,
       "pm_baseline": 2.052,
       "ridge": 1.594,
-      "lightgbm": 1.565,
-      "torch_mlp": 1.6127
+      "lightgbm": 1.565
     },
     {
       "origin": "2017-18",
@@ -691,8 +605,7 @@
       "mean": 2.1798,
       "pm_baseline": 2.0744,
       "ridge": 1.6836,
-      "lightgbm": 1.7026,
-      "torch_mlp": 1.725
+      "lightgbm": 1.7026
     },
     {
       "origin": "2018-19",
@@ -700,8 +613,7 @@
       "mean": 2.3647,
       "pm_baseline": 2.1192,
       "ridge": 1.6731,
-      "lightgbm": 1.7144,
-      "torch_mlp": 1.7122
+      "lightgbm": 1.7144
     },
     {
       "origin": "2019-20",
@@ -709,8 +621,7 @@
       "mean": 2.1553,
       "pm_baseline": 2.0164,
       "ridge": 1.6411,
-      "lightgbm": 1.6726,
-      "torch_mlp": 1.6645
+      "lightgbm": 1.6726
     },
     {
       "origin": "2020-21",
@@ -718,8 +629,7 @@
       "mean": 2.2932,
       "pm_baseline": 2.1734,
       "ridge": 1.7725,
-      "lightgbm": 1.7943,
-      "torch_mlp": 1.7575
+      "lightgbm": 1.7943
     },
     {
       "origin": "2021-22",
@@ -727,8 +637,7 @@
       "mean": 2.2343,
       "pm_baseline": 2.0405,
       "ridge": 1.6888,
-      "lightgbm": 1.7176,
-      "torch_mlp": 1.7424
+      "lightgbm": 1.7176
     }
   ],
   "slices_test": {
@@ -808,10 +717,34 @@
     ],
     "salary_band": [
       {
-        "slice": "no salary record",
-        "n": 371,
-        "mae": 1.6892,
+        "slice": "10-20% cap",
+        "n": 67,
+        "mae": 1.5652,
         "small_sample": false
+      },
+      {
+        "slice": "20%+ cap",
+        "n": 54,
+        "mae": 1.6937,
+        "small_sample": false
+      },
+      {
+        "slice": "3-10% cap",
+        "n": 122,
+        "mae": 1.6037,
+        "small_sample": false
+      },
+      {
+        "slice": "<3% cap",
+        "n": 125,
+        "mae": 1.8685,
+        "small_sample": false
+      },
+      {
+        "slice": "no salary record",
+        "n": 3,
+        "mae": 2.6706,
+        "small_sample": true
       }
     ]
   },
@@ -824,14 +757,14 @@
     "Salary is not an input."
   ],
   "environment": {
-    "python": "3.11.15",
+    "python": "3.11.17",
     "sklearn": "1.9.1",
     "numpy": "2.4.6",
     "pandas": "3.0.6",
-    "platform": "Linux-6.18.44-fc-v37-x86_64-with-glibc2.39",
+    "platform": "Linux-5.10.0-32-cloud-amd64-x86_64-with-glibc2.41",
     "seed": 20240601
   },
-  "trained_at": "2026-09-29T07:03:01.540817",
-  "train_seconds": 80.8,
-  "artifact_sha256": "4bcce3754366286d016572354959aa6e6aa90e72c99173222f3661b39872fe9f"
+  "trained_at": "2026-10-21T11:12:23.092961",
+  "train_seconds": 84.3,
+  "artifact_sha256": "1277a89c033280c61511c18a540f8daabd79a5eec9ae316a59215be1f38668be"
 }
