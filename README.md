@@ -10,6 +10,19 @@ Live: https://valyou-1027048341798.us-central1.run.app
 Every number is computed as of a cutoff date, using only games played up to then, and comes with an
 80% interval and a breakdown of what drove it.
 
+![Overview: estimated value against reported salary for the 2025-26 season](docs/images/overview.png)
+
+<table>
+  <tr>
+    <td><img src="docs/images/player-profile.png" alt="Player profile with salary, estimated value, market estimate and surplus"></td>
+    <td><img src="docs/images/scenario-lab.png" alt="Scenario Lab simulation of a player's value range and team margin"></td>
+  </tr>
+  <tr>
+    <td>Player profile</td>
+    <td>Scenario Lab</td>
+  </tr>
+</table>
+
 ## What's in the app
 
 - Overview: value against salary for a season, the best and worst contracts, and the biggest movers

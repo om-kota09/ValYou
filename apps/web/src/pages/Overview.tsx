@@ -134,7 +134,7 @@ export default function Overview() {
           <h1 className="text-[22px] font-semibold tracking-tight">Overview</h1>
           <p className="text-[14px] text-muted">Estimated annual basketball value versus reported salary (or the market model's estimate where salaries are missing), by season and cutoff date. Estimates depend on the evidence and assumptions shown.</p>
           <div className="mt-3 max-w-xl">
-            <PlayerSearch onSelect={(h) => nav(`/players/${h.id}`)} placeholder="Search any player (2010-11 to 2023-24)…" />
+            <PlayerSearch onSelect={(h) => nav(`/players/${h.id}`)} placeholder="Search any player since 2010-11…" />
           </div>
         </div>
         <div className="flex flex-wrap items-end gap-3">
