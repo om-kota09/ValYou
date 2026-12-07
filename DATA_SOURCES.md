@@ -1,0 +1,97 @@
+# Data sources
+
+ValYou runs on a **dated historical snapshot** of public data. Nothing is live. Raw files are
+downloaded at ingestion time into `data/raw/<source>/` and are **not committed** (see `.gitignore`).
+Every file's URL, retrieval time, byte size, SHA-256 and row count is stored in the
+`source_snapshots` table, and `data_version` (shown in the app footer and on Models & Data) is a
+hash over those file hashes. Only the allowlisted host `raw.githubusercontent.com` can be fetched;
+there is no route that accepts an arbitrary URL.
+
+Retrieved for the current snapshot: **2026-09-29 06:12 UTC**, `data_version = 9bb06c9de494`.
+
+| Source key | What | Coverage used | Rights / terms |
+|---|---|---|---|
+| `nocturnebear_box_scores` | Player and team box scores, regular season and playoffs ([NocturneBear/NBA-Data-2010-2024](https://github.com/NocturneBear/NBA-Data-2010-2024)) | 2010-11 through 2023-24; games 2010-10-26 to 2024-06-17 (16,658 regular-season and 1,170 playoff games) | Repository is MIT-licensed by its author. The statistics originate from NBA stats endpoints, whose terms may restrict redistribution, so files are fetched at ingestion and never committed. |
+| `fivethirtyeight_raptor` | FiveThirtyEight RAPTOR player ratings, modern and historical files ([fivethirtyeight/data](https://github.com/fivethirtyeight/data/tree/master/nba-raptor)) | Modern: 2013-14 to 2021-22 (4,672 linked player-seasons). Historical: 2010-11 to 2012-13 (1,393). | CC BY 4.0, attribution to FiveThirtyEight required (shown on Models & Data). |
+| `erikgregorywebb_salaries` | Community-compiled annual salaries ([erikgregorywebb/datasets](https://github.com/erikgregorywebb/datasets)) | 2010-11 to 2019-20 (5,051 linked player-seasons) | No explicit license. Salary figures are facts compiled from public reporting. Not redistributed. |
+| `eoinamoore_box_scores` (optional) | Player and team box scores, 1947 to today ([Kaggle: eoinamoore/historical-nba-data-and-player-box-scores](https://www.kaggle.com/datasets/eoinamoore/historical-nba-data-and-player-box-scores)) | 2024-25 and 2025-26 only (regular season and playoffs); earlier seasons stay with NocturneBear | CC0 (public domain) as declared on Kaggle; statistics originate from NBA stats endpoints. Needs `VALYOU_KAGGLE_API_TOKEN`. Not committed. |
+| `deocheng_salaries` (optional) | Salary history and 2025-26 contracts ([Kaggle: deocheng/nba-data-1946-2026](https://www.kaggle.com/datasets/deocheng/nba-data-1946-2026), snapshot 2026-08-18) | 2020-21 to 2024-25 from `player_salaries_historical`; 2025-26 from `player_contracts.salary_2025_26` (rosters as of June 2026) | Apache 2.0 as declared on Kaggle; figures compiled from public reporting (contracts cite Basketball-Reference). Needs `VALYOU_KAGGLE_API_TOKEN`. Not redistributed. |
+| `deocheng_accolades` (optional) | All-Star selections, All-NBA/All-Defensive/All-Rookie teams and award voting (same Kaggle dataset) | NBA honors 1950-51 to 2025-26 (career totals use every season) | Apache 2.0 as declared on Kaggle; public league records compiled from Basketball-Reference. Salary-model inputs only. Needs `VALYOU_KAGGLE_API_TOKEN`. |
+| `wikipedia_offseason` (display only) | "List of <season> NBA season transactions" and the 30 "<season> <team> season" pages on English Wikipedia, via the MediaWiki API | The upcoming season (2026-27): trades, signings, two-way deals, waivers, departures abroad, draft-pick signings, rosters and birth dates | CC BY-SA 4.0, Wikipedia contributors; credited on the Off-season page. Never a model input. |
+| `wikimedia_photos` (display only) | Player photos on Wikimedia Commons, matched through Wikidata's NBA.com player id (P3647) and image (P18) | About 2,600 of the players since 2010 | Each photo's own free license (CC BY, CC BY-SA or public domain); author and license shown with the photo. NBA.com headshots are copyrighted and not used. |
+| `user_import:<id>` | Salary CSVs uploaded by an admin through Models & Data | Whatever the admin uploads | The uploader is responsible for rights. Imported rows take precedence over the bundled source for the same player-season. |
+
+## Units and conventions
+
+- Box-score minutes are `MM:SS` strings, parsed to decimal minutes. Team totals report game
+  minutes (48, or more with overtime), not player-minutes.
+- Possessions are **estimated** from box scores: `FGA + 0.44·FTA − OREB + TOV`, averaged over both
+  teams in a game. They are not tracked possessions.
+- RAPTOR `season` is the season end year (2022 = 2021-22). RAPTOR is points per 100 possessions
+  relative to league average and is itself a model estimate, not ground truth.
+- Salary `season` is the season end year (2020 = 2019-20), verified against known contracts. One
+  figure per player-season; the source does not distinguish cash salary from cap hit.
+- Salary caps by season (`backend/src/valyou/reference/cap.py`) are from published NBA cap figures.
+
+## Identity
+
+Box scores carry stable NBA person ids, which define players. RAPTOR (Basketball-Reference ids) and
+salaries (names only) are linked by name and season, then disambiguated by minutes (ratings) or
+team (salaries). Suffixes (Jr., II) are kept by default because they distinguish real people and
+are only dropped as a fallback when the result is still unique. A small table of known renames
+(`KNOWN_ALIASES`, for example Enes Kanter → Enes Freedom) handles players whose box-score name
+changed. Anything ambiguous is quarantined in `validation_issues` with a reason, never guessed.
+
+## Quality issues found in the current snapshot
+
+| Reason | Rows | Handling |
+|---|---:|---|
+| `salary_unmatched` | 508 | Mostly two-way, 10-day and G-League names with no box-score row that season. Quarantined. |
+| `salary_repeated_prior_season` (flag) | 447 | Amount equals the prior season's and exceeds $1.5M. Concentrated in 2011-13 and 2017-18, consistent with source copy errors. Kept visible with a warning marker, excluded from market-model training. |
+| `duplicate_player_game` | 304 | Exact duplicate rows in the source. First kept. |
+| `duplicate_team_game` | 22 | Same. |
+| `identity_unmatched` (RAPTOR) | 10 | Quarantined. |
+| `salary_conflicting_duplicate` | 6 | Two different amounts for one player-season. Both quarantined. |
+
+The Models & Data page lists these counts and lets you drill into each reason.
+
+## What is not available
+
+- **Contracts**: no contract-level data (length, guarantees, options, signing type). A `contracts`
+  table and adapter path exist but are empty. Surplus is therefore value minus *this season's
+  reported salary*, never a contract valuation.
+- **Salaries after 2019-20** (resolved when the optional Kaggle sources are enabled, see below):
+  without a Kaggle token, surplus shows "n/a" with the reason for 2020-21 onward. The league
+  budget for those seasons is extrapolated (see `docs/methodology.md`). A search on 2026-09-29 found
+  only unlicensed scrapes (for example aclao89/NBA_Salaries_Performance, from HoopsHype), so none was
+  added. Import a CSV through Models & Data instead. A second search the same day found one
+  MIT-licensed candidate, [AggieSportsAnalytics/NBASalaryAnalysis](https://github.com/AggieSportsAnalytics/NBASalaryAnalysis):
+  30 per-team `Data/*Salary.csv` files in Basketball-Reference's contracts layout, captured February
+  2024, with 485 non-empty 2023-24 salaries plus future-year amounts and a guaranteed total. It covers
+  2023-24 only (2020-21 to 2022-23 stay empty) and, like the box-score repository, is an MIT-licensed
+  repository of figures that originate elsewhere. Superseded by the Kaggle salary source below.
+- **Optional Kaggle sources (added 2026-09-30).** With `VALYOU_KAGGLE_API_TOKEN` set, ingestion adds
+  box scores for 2024-25 and 2025-26 and salaries for 2020-21 to 2025-26. Cross-checks on overlapping
+  data before adoption: all 2,460 team-games of 2023-24 match NocturneBear (points, free throws,
+  turnovers and minutes identical; field-goal attempts and offensive rebounds differ by one in a
+  handful of games), and all 2,744 overlapping 2015-16 to 2019-20 salaries equal the
+  erikgregorywebb figures exactly. The newer box-score source never overwrites a season the
+  original files cover. The 2025-26 salaries come from end-of-season contract rosters, so
+  players waived during the season are missing.
+  The Kaggle box scores yield 1,225 of 1,230 regular-season games for 2024-25 (the five missing are
+  most likely NBA Cup knockout games the source files under a separate game type) and all 1,230 for
+  2025-26.
+- **Play-by-play, lineups, tracking, injuries detail**: not used. Official NBA and
+  Basketball-Reference endpoints could not be reached for automated download, and no permitted bulk
+  lineup source was found. Availability uses only the box-score status category (coach's decision,
+  injury/illness, rest, personal, suspension). Body-part or diagnosis text is never stored.
+- **Age**: no reliable birth dates in these sources; experience-in-dataset is used instead and is
+  left-censored at 2010-11.
+
+## Synthetic demo data
+
+`valyou demo-seed` (with `VALYOU_DATA_MODE=demo`) writes a deterministic fictional league (8 teams,
+266 players, 14 seasons of 40 games) in the same file layouts, so the whole pipeline runs offline
+for tests and CI. Every player and team name is invented, `players.is_synthetic` is true, and the
+UI shows a persistent "Demo mode" banner. Demo mode refuses to run against a non-demo database and
+never touches the network.

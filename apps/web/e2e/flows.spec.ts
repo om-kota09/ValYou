@@ -1,0 +1,71 @@
+import { expect, test, type APIRequestContext } from '@playwright/test'
+
+// End-to-end flows against a running API with ingested data and a promoted model. They pick
+// players from the API, so they work against the historical snapshot and the synthetic demo.
+async function topPlayers(request: APIRequestContext) {
+  const meta = await (await request.get('/api/v1/meta')).json()
+  const season = meta.default_season as string
+  const res = await (await request.get(`/api/v1/players?season=${season}&sort=value&page_size=5`)).json()
+  return { season, players: res.items as { player_id: number; name: string }[] }
+}
+
+test('overview loads with headline numbers', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
+  await expect(page.getByText('valyou').filter({ visible: true }).first()).toBeVisible()
+  await expect(page.locator('table.data tbody tr').first()).toBeVisible()
+  // Every season has a comparison chart: against salary, or against the market estimate.
+  await expect(page.getByText(/vs estimated annual value/).first()).toBeVisible()
+  await expect(page.locator('.recharts-scatter-symbol').first()).toBeVisible()
+  await page.screenshot({ path: 'e2e/out/overview.png', fullPage: true })
+})
+
+test('search opens a player profile and window change updates the URL', async ({ page, request }) => {
+  const { players } = await topPlayers(request)
+  const name = players[0].name
+  await page.goto('/')
+  await page.getByPlaceholder(/Search any player/).fill(name.slice(0, 6))
+  await page.getByRole('option', { name: new RegExp(name) }).first().click()
+  await expect(page).toHaveURL(/\/players\/\d+/)
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+  await expect(page.getByText(/Est. annual value/i).first()).toBeVisible()
+  await page.screenshot({ path: 'e2e/out/profile.png', fullPage: true })
+  await page.getByRole('radio', { name: /Last 30 days/i }).click()
+  await expect(page).toHaveURL(/window=last_30_days/)
+  await expect(page.getByText(/Est. annual value/i).first()).toBeVisible()
+})
+
+test('players table lists the league', async ({ page }) => {
+  await page.goto('/players')
+  await expect(page.locator('table.data tbody tr').first()).toBeVisible()
+  await page.screenshot({ path: 'e2e/out/players.png', fullPage: true })
+})
+
+test('compare aligns two players', async ({ page, request }) => {
+  const { season, players } = await topPlayers(request)
+  await page.goto(`/compare?ids=${players[0].player_id},${players[1].player_id}&season=${season}`)
+  await expect(page.getByRole('cell', { name: 'Est. annual value' })).toBeVisible()
+  await page.screenshot({ path: 'e2e/out/compare.png', fullPage: true })
+})
+
+test('compare suggests players when none are chosen', async ({ page }) => {
+  await page.goto('/compare')
+  await page.getByRole('button', { name: 'Compare the top 3' }).click()
+  await expect(page.getByRole('cell', { name: 'Est. annual value' })).toBeVisible()
+})
+
+test('scenario lab runs a simulation', async ({ page, request }) => {
+  const { season, players } = await topPlayers(request)
+  await page.goto(`/scenario?player=${players[0].player_id}&season=${season}`)
+  await page.getByRole('button', { name: /Run scenario/i }).click()
+  await expect(page.getByText(/P10/).first()).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByText(/stale/)).toHaveCount(0)
+  await page.screenshot({ path: 'e2e/out/scenario.png', fullPage: true })
+})
+
+test('models and data page shows the champion and coverage', async ({ page }) => {
+  await page.goto('/models')
+  await expect(page.getByRole('heading', { name: /Models & Data/ })).toBeVisible()
+  await expect(page.getByText(/champion/i).first()).toBeVisible()
+  await page.screenshot({ path: 'e2e/out/models.png', fullPage: true })
+})

@@ -1,0 +1,19 @@
+# Builds deploy/container/Dockerfile (real data and model training happen inside the build).
+# The Kaggle token comes from Secret Manager and is passed to Docker as a build secret.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    env: ["DOCKER_BUILDKIT=1"]
+    secretEnv: ["KAGGLE_TOKEN"]
+    args:
+      - -c
+      - |
+        umask 077 && printf %s "$$KAGGLE_TOKEN" > /tmp/kaggle_token
+        docker build --secret id=kaggle,src=/tmp/kaggle_token -f deploy/container/Dockerfile -t "${_IMAGE}" .
+        status=$$?; rm -f /tmp/kaggle_token; exit $$status
+availableSecrets:
+  secretManager:
+    - versionName: projects/${PROJECT_ID}/secrets/kaggle-api-token/versions/latest
+      env: KAGGLE_TOKEN
+images: ["${_IMAGE}"]
+timeout: 3600s

@@ -1,0 +1,169 @@
+# Decisions
+
+Each entry: what was decided, why, and what would change it.
+
+## Architecture
+
+**D1. Python backend (FastAPI, SQLAlchemy, Alembic) plus React SPA, in one repo.** The modeling stack
+is Python; the UI needs rich interaction. `backend/` holds one installable package (`valyou`) instead of
+separate `services/` and `packages/` folders because the API, worker and analytics share almost all
+code. Revisit if the worker needs a different dependency set.
+
+**D2. SQLite locally, PostgreSQL in Docker.** SQLite (WAL mode) gives a zero-service local run; every
+query and upsert is dialect-aware, and the full test suite passes on both. Use PostgreSQL for more than
+one worker.
+
+**D3. Database-backed job queue instead of Celery/Redis.** Claims use a conditional UPDATE, workers send
+heartbeats, stale jobs are requeued or failed on worker start, cancellation is cooperative, and job
+ownership is a random token stored only as a SHA-256 hash. One fewer service, durable across restarts,
+and adequate for bounded simulations. Revisit for high job volume.
+
+**D4. Artifacts via joblib, loaded only after SHA-256 verification.** Pickle-based formats execute code
+on load, so only files whose hash matches the database record (written by this system) are loaded.
+
+**D5. Snapshots are precomputed per season at the 15th of each month plus season end.** League tables,
+history and overview read stored rows, so they are fast and consistent. Arbitrary cutoffs and custom
+windows are computed on demand for a single player against the nearest stored pool.
+
+## Data
+
+**D6. Sources: NocturneBear box scores, FiveThirtyEight RAPTOR, erikgregorywebb salaries.** Official NBA
+stats and Basketball-Reference could not be reached for automated download; these are the most complete public
+files reachable on an allowlisted host. They are downloaded at ingestion and never committed because
+redistribution rights are unclear.
+
+**D7. Quarantine, never guess, on identity.** Suffixes are kept by default (Gary Payton ≠ Gary Payton
+II). Fallbacks (suffix-less, known renames, adjacent season, last name + initial + team) apply only when
+the match is unique. Everything else goes to `validation_issues` with a reason.
+
+**D8. Suspicious salaries are flagged, not deleted.** 447 rows repeat the prior season's amount (above
+$1.5M), clustered in seasons where the source looks copy-forwarded. They stay visible with a marker and
+are excluded from market-model training.
+
+**D9. Missing is NULL.** A coach's-decision or injury DNP has NULL minutes and stats; only played games
+contribute to rates. Availability keeps the reported category only; body-part text is discarded.
+
+**D10. User-imported salaries take precedence** over the bundled source for the same player-season,
+because an import is an explicit correction.
+
+## Modeling
+
+**D11. Contribution target = next-season RAPTOR total.** It is the best public, player-level,
+possession-scaled impact estimate with long coverage. It is a model output, not truth, and ends in
+2021-22, which fixes the test season.
+
+**D12. Features are pooled per-possession box-score rates with pseudo-count shrinkage fitted on early
+seasons only (2011-12 to 2015-16).** Prevents small windows from swinging estimates and keeps later
+seasons clean for evaluation.
+
+**D13. Chronological splits by target season with separate validation, calibration and test seasons;
+tuning inside training seasons only.** Tested by recording every fit call.
+
+**D14. Keep the simplest model within 0.5% of the best validation MAE.** Ridge won contribution
+outright; LightGBM won market by about 16% over ridge, so it serves there. The PyTorch MLP is trained and
+reported but did not win either.
+
+**D15. 80% split-conformal intervals by minutes bucket.** Distribution-free and honest about
+heteroskedasticity by role. Test coverage was 0.85 (contribution) and 0.82 (market).
+
+**D16. Salary is never a contribution feature.** Enforced by a test on the model's feature list and by
+checking that changing a salary moves only surplus.
+
+## Valuation and product
+
+**D17. Dollar value = baseline plus share of the residual league budget by positive points above
+replacement (R = −2.0).** Conserves the budget exactly, is monotone, and keeps each piece explainable.
+The budget is estimated league payroll where salaries exist, extrapolated by cap ratio after 2019-20.
+Linear allocation overstates superstars relative to max-contract markets; that is stated in the UI.
+
+**D18. Four outputs stay separate** (contribution, value, market estimate, surplus). Surplus appears only
+with a salary for that season.
+
+**D19. Scenario ranges are labeled Monte Carlo scenario ranges, not confidence intervals.** Draws
+jointly resample calibration residuals of contribution, minutes and availability. Decision preferences
+are explicit weightings of one distribution.
+
+**D20. Demo mode is a separate synthetic league with invented names**, generated in the real file
+formats, offline, and blocked from writing into a historical database. It exists for tests, CI and
+offline demos, never mixed with real players.
+
+**D22. Concave allocation is a sensitivity, not the served value.** Shares by PAR^0.75 and PAR^0.5
+conserve the budget and stay monotone, and they compress stars toward max-contract levels. They are
+shown next to the other assumptions so the reader sees how much of a star's value rides on the linear
+choice. Switching the served value would need an argument for one exponent over another, which the
+data here cannot settle (there is no observed "fair salary" to fit it to).
+
+**D23. No early-season interval widening.** Coverage at monthly cutoffs of the held-out seasons stays
+within about one standard error of 80% (lowest 0.77 at n = 339). Revisit if a later season shows
+early-cutoff coverage below 0.75.
+
+**D24. No unlicensed salary scrapes.** Public GitHub repositories with 2020-21 onward salaries exist,
+but the ones found are unlicensed scrapes of HoopsHype or Basketball-Reference. Later salaries come in
+through the admin CSV import instead.
+
+**D25. No new contribution features from box-score history (2026-09-29).** Tested on the same splits:
+on/off plus-minus (player's on-court margin minus the team's margin without the player, shrunk), team net
+rating, experience squared, and year-over-year plus-minus and minutes trends. The best set improved
+test MAE by 0.7% and validation MAE by under 0.1%, well inside the test MAE's 90% interval
+(1.56 to 1.82), so feature version fv1 stays. The remaining error needs lineup or tracking data, not
+more box-score transforms.
+
+**D26. Overview compares with the market estimate when salaries are missing.** From 2020-21 there are
+no reported salaries, which left the Overview chart empty for the four most recent seasons. Those
+seasons now plot estimated value against the market model's estimate and rank "value minus market
+estimate". It is labeled as that gap and never called surplus, so the four outputs stay separate.
+
+**D27. Warm caches in a background thread at API start.** The first valuation request used to load
+the box-score cache, shrinkage parameters and both model artifacts (3.4 s). The API now loads them
+right after startup without blocking readiness, so the first profile answers in about 0.2 s.
+Failures are logged and ignored (for example before the first ingestion). Tests turn it off with
+`VALYOU_WARM_CACHES=false`.
+
+**D28. Accessibility is a test, not a review.** `e2e/a11y.spec.ts` runs axe with the WCAG 2.1 A/AA
+rule sets on every page in light and dark themes and fails on serious or critical findings, so a
+regression shows up in CI like any other failing test.
+
+**D29. Kaggle sources extend coverage, optionally.** Box scores for 2024-25 and 2025-26 come from a
+CC0 Kaggle dataset and salaries from 2020-21 from an Apache-2.0 Kaggle dataset, both downloaded with a
+Kaggle token at ingestion. They are optional so tests, CI and demo mode stay offline and reproducible,
+and each fills only seasons the original sources lack, so existing seasons and model splits are
+unchanged. Both agreed exactly with the original sources on overlapping seasons before adoption
+(DATA_SOURCES.md). The market model keeps its 2011-12 to 2019-20 training window for now;
+retraining it on the new salaries is a separate, measured change.
+
+**D30. Accolades inform the salary model only.** All-Star selections, All-NBA/All-Defensive teams
+and award voting (MVP, DPOY, ROY, Sixth Man, MIP) feed the market (salary) model, because contracts
+are priced on them: the designated-veteran ("supermax") rule keys on All-NBA teams. They never
+reach the contribution model, which estimates on-court impact. Each feature counts only honors
+from seasons before the salary season it describes, in training and in serving alike, so no
+model sees an honor announced after the salary was set (tests/test_accolades.py).
+
+**D31. Playoffs are opt-in evidence.** By default a season's value uses regular-season games,
+the period salaries pay for and the only one every player has. "Include playoff games" adds the
+player's playoff games to the evidence and moves the cutoff to the end of their run; the league
+reference pool and budget stay regular-season, so the dollar scale is unchanged. Every valuation
+reports the player's playoff line either way.
+
+**D32. Keep the free deployment warm.** Cold starts took 26-32 s (two Python start-ups plus
+scikit-learn imports). Startup no longer runs migrations (the database is built into the image),
+the API defers scikit-learn/LightGBM until models load in the background, raw downloads are
+removed from the image, and a Cloud Scheduler job pings the service every 5 minutes so it
+rarely scales to zero. Requests are billed only while handled, so this stays in the free tier;
+a `--min-instances 1` setting would remove cold starts entirely but is billed continuously.
+
+**D33. Off-season moves and photos are display-only.** Trades, signings, waivers and rosters for
+the upcoming season come from Wikipedia's transaction list and team pages (CC BY-SA 4.0); they
+are shown on the Off-season page with each player's value from the season just played, and never
+feed a model. Contract amounts are not on those pages, so upcoming salaries come from the June
+contract table and miss later deals. Player photos come from Wikimedia Commons through Wikidata's
+NBA.com id, with author and license shown, because NBA.com headshots are not licensed for reuse.
+Both fetches are best effort: a failure is logged as a warning and never fails a data build.
+
+**D34. The data refreshes itself daily.** A Cloud Scheduler job starts a Cloud Build at 11:00 UTC
+that rebuilds the image from the last deployed code with fresh source data (games, salaries,
+honors, moves, photos) and redeploys. Using the deployed code, not the latest commit, means a
+refresh never ships unreviewed changes. The sidebar and Models & Data show when each source was
+last retrieved, how far games and moves reach, and when the data was last refreshed.
+
+**D21. Name and brand:** "ValYou" in text, lowercase "valyou" wordmark (teal "you"), descriptor "NBA
+player valuation", navigation Overview / Players / Compare / Scenario Lab / Models & Data.

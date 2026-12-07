@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Node
+node_modules/
+apps/web/dist/
+apps/web/test-results/
+apps/web/playwright-report/
+
+# Data and artifacts (kept out of Git; see DATA_SOURCES.md and RUNBOOK.md)
+data/raw/
+data/processed/
+data/uploads/
+models/artifacts/
+*.db
+*.db-journal
+*.sqlite
+
+# Env
+.env
+.env.*
+!.env.example
+
+.DS_Store
+
+# Playwright
+apps/web/e2e/out/
+apps/web/test-results/
+apps/web/playwright-report/
+data/demo/
+data/real/
+*.db-wal
+*.db-shm

@@ -1,0 +1,8 @@
+# Files uploaded by `gcloud builds submit` (deploy/cloudrun/deploy.sh).
+#!include:.gitignore
+.git/
+**/node_modules/
+**/.venv/
+data/
+apps/web/dist/
+apps/web/test-results/

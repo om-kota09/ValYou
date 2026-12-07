@@ -1,0 +1,38 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+// Every main page, checked against WCAG 2.1 A and AA rules. Serious and critical findings fail.
+const PAGES = ['/', '/players', '/compare', '/scenario', '/models']
+
+async function seriousViolations(page: Page): Promise<string[]> {
+  await page.waitForLoadState('networkidle')
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  return result.violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${page.url()} ${v.id}: ${v.help} (${v.nodes.length}) e.g. ${v.nodes[0]?.target.join(' ')}`)
+}
+
+for (const path of PAGES) {
+  test(`no serious accessibility violations on ${path}`, async ({ page }) => {
+    await page.goto(path)
+    await expect(page.locator('main h1').first()).toBeVisible()
+    expect(await seriousViolations(page)).toEqual([])
+  })
+}
+
+test('no serious accessibility violations on a player profile', async ({ page, request }) => {
+  const r = await request.get('/api/v1/players?page_size=1')
+  const id = (await r.json()).items[0].player_id
+  await page.goto(`/players/${id}`)
+  await expect(page.getByText(/Est. annual value/i).first()).toBeVisible()
+  expect(await seriousViolations(page)).toEqual([])
+})
+
+test('no serious accessibility violations in the dark theme', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  for (const path of PAGES) {
+    await page.goto(path)
+    await expect(page.locator('main h1').first()).toBeVisible()
+    expect(await seriousViolations(page)).toEqual([])
+  }
+})

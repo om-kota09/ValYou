@@ -1,0 +1,138 @@
+# ValYou
+
+ValYou puts a dollar figure on what an NBA player's on-court play is worth over a season, and sets it
+next to what the player was actually paid and what the market usually pays a player with that profile. It's
+for anyone who wants to argue about contracts with numbers: which deals were bargains, which were
+overpays, and how sure the model is about each call.
+
+Live: https://valyou-1027048341798.us-central1.run.app
+
+Every number is computed as of a cutoff date, using only games played up to then, and comes with an
+80% interval and a breakdown of what drove it.
+
+## What's in the app
+
+- Overview: value against salary for a season, the best and worst contracts, and the biggest movers
+  since the last snapshot.
+- Players: the full player pool, sortable and filterable.
+- Player profile: value, salary, market estimate and surplus side by side, the estimate's history
+  over the season, evidence for different time windows (last game, last 7 or 30 days, season to
+  date, career), the features that drove the estimate, comparable players and the game log.
+- Compare: two to four players on the same season, cutoff and model versions.
+- Scenario Lab: move a player to another team at a chosen minutes load and get a simulated range for
+  the player's value and the team's point margin, with teammates' minutes adjusted to make room.
+- Off-season: trades, signings and other moves for the upcoming season, pulled from Wikipedia.
+- Models & Data: model metrics, backtests, interval coverage and data-quality issues.
+
+## How it works
+
+The app keeps four numbers apart and never mixes them: contribution, value, market estimate and
+surplus. Salary is used only for the last two.
+
+**Evidence.** Features are rebuilt for any cutoff from box scores on or before that date (a test
+checks that nothing later leaks in). Rates are pooled over estimated possessions and shrunk toward
+the player's previous 365 days, which are in turn shrunk toward the league average. The shrinkage
+strengths (1,000 possessions for box-score rates, 2,000 for plus-minus) were fitted on early-season
+data from 2011-12 to 2015-16, so one big game barely moves a player's estimate.
+
+**Contribution.** A ridge regression on 21 box-score, role and availability features predicts a
+player's next-season RAPTOR (FiveThirtyEight's points-per-100-possessions impact metric). Five
+candidates were trained on chronological splits: a weighted mean, a shrunk plus-minus baseline,
+ridge, LightGBM and a small PyTorch MLP. The simplest model within 0.5% of the best validation error
+is served, and ridge won. On the held-out 2021-22 season its MAE is 1.69, against 1.76 for just
+carrying a player's current RAPTOR forward. Intervals are split-conformal, calibrated on a separate
+season and bucketed by minutes per game.
+
+**Value.** Contribution above a replacement level of −2.0, multiplied by expected possessions played,
+gives points above replacement (PAR). Each season's league payroll is then divided across the player
+pool: every player gets a baseline amount, and the rest is split in proportion to PAR. The values
+always add up to the payroll exactly, so a player's value is a share of the league's money rather
+than a free-floating number.
+
+**Market estimate and surplus.** A separate LightGBM model predicts salary as a share of the cap from
+the previous season's stats and accolades (All-Star, All-NBA and award voting). Surplus is value
+minus the salary actually reported for that season, and is shown only when a salary exists.
+
+**Explanations.** Ridge predictions are broken down into exact per-feature contributions and LightGBM
+ones with TreeSHAP; the profile page checks that the pieces add back up to the estimate.
+
+**Scenario Lab.** Simulations run as background jobs on a small queue stored in the database
+(no Redis or Celery). Workers claim jobs with a conditional update, send heartbeats, and stale jobs
+are requeued on restart.
+
+More detail in [docs/methodology.md](docs/methodology.md), the measured results in
+[docs/evaluation-report.md](docs/evaluation-report.md), and the reasoning behind the design choices
+in [DECISIONS.md](DECISIONS.md).
+
+## Data
+
+Box scores from NocturneBear/NBA-Data-2010-2024 (2010-11 to 2023-24), RAPTOR ratings from
+FiveThirtyEight (CC BY 4.0, through 2021-22) and salaries from erikgregorywebb/datasets (through
+2019-20). With a Kaggle API token the app also pulls 2024-25 and 2025-26 box scores, salaries from
+2020-21 on, and accolades. Off-season moves come from Wikipedia and player photos from Wikimedia
+Commons. Raw files are downloaded at build time and never committed; every file's hash is recorded,
+and the hashes together form the `data_version` shown in the app. See
+[DATA_SOURCES.md](DATA_SOURCES.md) for coverage, licenses and known data problems.
+
+## Stack
+
+- Backend: Python 3.11, FastAPI, SQLAlchemy and Alembic, scikit-learn, LightGBM, optional PyTorch.
+  SQLite locally, PostgreSQL in Docker Compose.
+- Frontend: React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, Recharts.
+- Tests: pytest (on SQLite and PostgreSQL), Playwright with axe accessibility checks on desktop and
+  mobile, GitHub Actions.
+- Deployment: one container (nginx, API and worker) on Google Cloud Run, rebuilt daily with fresh
+  data.
+
+```
+apps/web/           React app
+backend/src/valyou/
+  ingest/           downloads, normalization, player identity linking, CSV import
+  features/         point-in-time windows, pooled rates, shrinkage
+  modeling/         datasets, chronological training, model registry
+  valuation/        dollar mapping, league budget, snapshots
+  explain/          per-feature attributions
+  simulation/       Scenario Lab engine
+  jobs/             database-backed job queue and worker
+  api/              FastAPI app (/api/v1)
+backend/tests/      pytest suite
+apps/web/e2e/       Playwright tests
+deploy/             Cloud Run and container setup
+```
+
+## Running it locally
+
+You need Python 3.11, [uv](https://docs.astral.sh/uv/) and Node 22. On Windows without `make`,
+[RUNBOOK.md](RUNBOOK.md#windows-without-make) lists the plain commands.
+
+```bash
+make setup        # backend and web dependencies
+make bootstrap    # download data, train models, build snapshots (about 10 minutes)
+make api          # API on http://127.0.0.1:8000
+make worker       # background jobs, needed for Scenario Lab
+make web          # app on http://localhost:5173
+```
+
+To try it offline, `make demo` builds a fictional league in about two minutes; then run
+`make demo-api`, `make demo-worker` and `make web`.
+
+With Docker: copy `.env.example` to `.env`, fill in the two secrets, then run
+`docker compose up -d --build && docker compose run --rm api valyou bootstrap` and open
+http://localhost:8080.
+
+## Tests
+
+```bash
+make test    # backend tests (seed a temporary demo league)
+make lint    # ruff, oxlint and TypeScript
+make e2e     # Playwright; needs the API, worker and web app running
+```
+
+Set `VALYOU_TEST_DATABASE_URL` to run the backend suite against PostgreSQL.
+
+## Limitations
+
+RAPTOR stops after 2021-22, so the contribution model has no newer labels to train on. There's no
+play-by-play or lineup data, so impact comes from box scores only. Salaries are one figure per
+season, with no contract length, guarantees or options. Values for a season assume the league's
+payroll is split linearly by PAR; the app also shows a concave split as a sensitivity check.

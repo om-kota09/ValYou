@@ -1,0 +1,825 @@
+{
+  "version": "contribution-ridge-9bb06c9de494-fv1-20260929063944",
+  "kind": "contribution",
+  "algorithm": "ridge",
+  "target": "Next-season FiveThirtyEight RAPTOR total (points per 100 possessions relative to league average), players with >= 250 target-season minutes, weighted by min(target minutes, 2500)/2500. RAPTOR is itself an estimate combining box-score and on/off data; it is used as the best available public impact target, not as ground truth.",
+  "units": "points per 100 possessions vs league average (RAPTOR scale)",
+  "features": [
+    {
+      "name": "pts_100",
+      "definition": "Points per 100 on-court possessions",
+      "unit": "points/100 poss",
+      "kind": "estimated_proxy"
+    },
+    {
+      "name": "usage_100",
+      "definition": "FGA + 0.44*FTA + TOV per 100 on-court possessions (scoring/creation burden proxy)",
+      "unit": "plays/100 poss",
+      "kind": "estimated_proxy"
+    },
+    {
+      "name": "ts_pct",
+      "definition": "True shooting: PTS / (2*(FGA+0.44*FTA)), pooled",
+      "unit": "ratio",
+      "kind": "measured"
+    },
+    {
+      "name": "fg3a_rate",
+      "definition": "Share of field-goal attempts that are threes, pooled",
+      "unit": "ratio",
+      "kind": "measured"
+    },
+    {
+      "name": "fg3_pct",
+      "definition": "Three-point percentage, pooled; limited proxy for shooting threat, not 'gravity'",
+      "unit": "ratio",
+      "kind": "measured"
+    },
+    {
+      "name": "ft_rate",
+      "definition": "FTA / FGA, pooled (free-throw generation)",
+      "unit": "ratio",
+      "kind": "measured"
+    },
+    {
+      "name": "ast_100",
+      "definition": "Assists per 100 on-court possessions",
+      "unit": "ast/100 poss",
+      "kind": "estimated_proxy"
+    },
+    {
+      "name": "tov_100",
+      "definition": "Turnovers per 100 on-court possessions",
+      "unit": "tov/100 poss",
+      "kind": "estimated_proxy"
+    },
+    {
+      "name": "oreb_100",
+      "definition": "Offensive rebounds per 100 on-court possessions",
+      "unit": "reb/100 poss",
+      "kind": "estimated_proxy"
+    },
+    {
+      "name": "dreb_100",
+      "definition": "Defensive rebounds per 100 on-court possessions",
+      "unit": "reb/100 poss",
+      "kind": "estimated_proxy"
+    },
+    {
+      "name": "stl_100",
+      "definition": "Steals per 100 on-court possessions (limited defensive signal)",
+      "unit": "stl/100 poss",
+      "kind": "estimated_proxy"
+    },
+    {
+      "name": "blk_100",
+      "definition": "Blocks per 100 on-court possessions (limited defensive signal)",
+      "unit": "blk/100 poss",
+      "kind": "estimated_proxy"
+    },
+    {
+      "name": "pf_100",
+      "definition": "Personal fouls per 100 on-court possessions",
+      "unit": "pf/100 poss",
+      "kind": "estimated_proxy"
+    },
+    {
+      "name": "pm_100",
+      "definition": "Raw on-court plus-minus per 100 possessions (not adjusted for teammates/opponents)",
+      "unit": "points/100 poss",
+      "kind": "estimated_proxy"
+    },
+    {
+      "name": "mpg",
+      "definition": "Minutes per game played",
+      "unit": "minutes",
+      "kind": "measured"
+    },
+    {
+      "name": "start_share",
+      "definition": "Share of played games started",
+      "unit": "ratio",
+      "kind": "measured"
+    },
+    {
+      "name": "availability",
+      "definition": "(Played + coach DNP) / games on the box score (rostered), blended with a league prior",
+      "unit": "ratio",
+      "kind": "measured"
+    },
+    {
+      "name": "experience",
+      "definition": "Prior seasons with a game in the dataset (left-censored at 2010-11)",
+      "unit": "seasons",
+      "kind": "measured"
+    },
+    {
+      "name": "experience_censored",
+      "definition": "1 if the player already appeared in 2010-11, the first season in the dataset",
+      "unit": "flag",
+      "kind": "measured"
+    },
+    {
+      "name": "no_prior",
+      "definition": "1 if the player had no games in the 365 days before the window",
+      "unit": "flag",
+      "kind": "measured"
+    },
+    {
+      "name": "shot_missing",
+      "definition": "1 if no shot attempts in blended evidence (shooting features unavailable)",
+      "unit": "flag",
+      "kind": "measured"
+    }
+  ],
+  "feature_version": "fv1",
+  "data_version": "9bb06c9de494",
+  "shrinkage": {
+    "k_box": 1000.0,
+    "k_pm": 2000.0,
+    "k_prior_league": 1000.0,
+    "avail_prior_games": 20.0,
+    "k_minutes_games": 10.0,
+    "source": "fitted",
+    "evidence": {
+      "fit_seasons": [
+        "2011-12",
+        "2012-13",
+        "2013-14",
+        "2014-15",
+        "2015-16"
+      ],
+      "cutoffs": [
+        "2011-12-15",
+        "2012-01-15",
+        "2012-02-15",
+        "2012-03-15",
+        "2012-12-15",
+        "2013-01-15",
+        "2013-02-15",
+        "2013-03-15",
+        "2013-12-15",
+        "2014-01-15",
+        "2014-02-15",
+        "2014-03-15",
+        "2014-12-15",
+        "2015-01-15",
+        "2015-02-15",
+        "2015-03-15",
+        "2015-12-15",
+        "2016-01-15",
+        "2016-02-15",
+        "2016-03-15"
+      ],
+      "player_windows": 7054,
+      "box_error_by_k": {
+        "0.0": 3115714.74,
+        "250.0": 1832235.61,
+        "500.0": 1708294.41,
+        "1000.0": 1665274.46,
+        "2000.0": 1692287.07,
+        "4000.0": 1747668.12,
+        "8000.0": 1797556.1,
+        "16000.0": 1831102.0
+      },
+      "pm_error_by_k": {
+        "0.0": 19424883.66,
+        "250.0": 3637360.78,
+        "500.0": 3300733.94,
+        "1000.0": 3112982.1,
+        "2000.0": 3071923.2,
+        "4000.0": 3109521.77,
+        "8000.0": 3161284.0,
+        "16000.0": 3200256.37
+      },
+      "method": "30-day window + 365-day prior vs next-30-day observed rates; possession-weighted normalized SSE"
+    }
+  },
+  "splits": {
+    "train": [
+      "2013-14",
+      "2014-15",
+      "2015-16",
+      "2016-17",
+      "2017-18",
+      "2018-19"
+    ],
+    "validation": "2019-20",
+    "calibration": "2020-21",
+    "test": "2021-22"
+  },
+  "training_rows": {
+    "train": 2073,
+    "validation": 352,
+    "calibration": 367,
+    "test": 371
+  },
+  "served_model_fit_on": [
+    "2013-14",
+    "2014-15",
+    "2015-16",
+    "2016-17",
+    "2017-18",
+    "2018-19",
+    "2019-20"
+  ],
+  "interval": {
+    "type": "split-conformal empirical predictive interval",
+    "level": 0.8,
+    "calibrated_on": "2020-21",
+    "conditioned_on": "minutes-per-game bucket"
+  },
+  "comparison": [
+    {
+      "algorithm": "mean",
+      "description": "Exposure-weighted training mean",
+      "servable": true,
+      "params": {},
+      "tuning": [],
+      "validation": {
+        "n": 352,
+        "mae": 2.1553,
+        "rmse": 2.86,
+        "spearman": null,
+        "bias": -0.1319
+      },
+      "calibration": {
+        "n": 367,
+        "conformal": {
+          "<15 mpg": {
+            "q": 4.8389441161458455,
+            "n": 50
+          },
+          "15-25 mpg": {
+            "q": 4.048143561442219,
+            "n": 146
+          },
+          "25+ mpg": {
+            "q": 3.546760462695122,
+            "n": 171
+          },
+          "all": {
+            "q": 3.8677457805872133,
+            "n": 367
+          }
+        }
+      },
+      "test": {
+        "n": 371,
+        "mae": 2.2343,
+        "rmse": 2.8855,
+        "spearman": null,
+        "bias": -0.1577,
+        "interval_coverage": 0.8282,
+        "interval_mean_width": 7.6395,
+        "mae_ci90": [
+          2.0731,
+          2.4075
+        ],
+        "n_boot": 300,
+        "block": "player"
+      },
+      "fit_seconds": 4.34,
+      "training_info": null
+    },
+    {
+      "algorithm": "pm_baseline",
+      "description": "Single-feature rescaled shrunk plus-minus",
+      "servable": true,
+      "params": {},
+      "tuning": [],
+      "validation": {
+        "n": 352,
+        "mae": 2.0164,
+        "rmse": 2.6004,
+        "spearman": 0.3203,
+        "bias": -0.1472
+      },
+      "calibration": {
+        "n": 367,
+        "conformal": {
+          "<15 mpg": {
+            "q": 4.271490862514148,
+            "n": 50
+          },
+          "15-25 mpg": {
+            "q": 3.858269158066381,
+            "n": 146
+          },
+          "25+ mpg": {
+            "q": 3.763885420261076,
+            "n": 171
+          },
+          "all": {
+            "q": 3.8317848731246933,
+            "n": 367
+          }
+        }
+      },
+      "test": {
+        "n": 371,
+        "mae": 2.0416,
+        "rmse": 2.6464,
+        "spearman": 0.3237,
+        "bias": -0.1926,
+        "interval_coverage": 0.8802,
+        "interval_mean_width": 7.6679,
+        "mae_ci90": [
+          1.8896,
+          2.2097
+        ],
+        "n_boot": 300,
+        "block": "player"
+      },
+      "fit_seconds": 4.99,
+      "training_info": null
+    },
+    {
+      "algorithm": "ridge",
+      "description": "Regularized linear regression (impute + indicators + scale + ridge)",
+      "servable": true,
+      "params": {
+        "alpha": 1
+      },
+      "tuning": [
+        {
+          "params": {
+            "alpha": 1
+          },
+          "cv_mae": 1.6363
+        },
+        {
+          "params": {
+            "alpha": 3
+          },
+          "cv_mae": 1.6459
+        },
+        {
+          "params": {
+            "alpha": 10
+          },
+          "cv_mae": 1.6573
+        },
+        {
+          "params": {
+            "alpha": 30
+          },
+          "cv_mae": 1.6632
+        },
+        {
+          "params": {
+            "alpha": 100
+          },
+          "cv_mae": 1.6694
+        },
+        {
+          "params": {
+            "alpha": 300
+          },
+          "cv_mae": 1.6916
+        }
+      ],
+      "validation": {
+        "n": 352,
+        "mae": 1.6479,
+        "rmse": 2.0455,
+        "spearman": 0.5841,
+        "bias": 0.1745
+      },
+      "calibration": {
+        "n": 367,
+        "conformal": {
+          "<15 mpg": {
+            "q": 4.0374518465490565,
+            "n": 50
+          },
+          "15-25 mpg": {
+            "q": 3.3437596211152507,
+            "n": 146
+          },
+          "25+ mpg": {
+            "q": 2.718483588409846,
+            "n": 171
+          },
+          "all": {
+            "q": 3.1014439814339303,
+            "n": 367
+          }
+        }
+      },
+      "test": {
+        "n": 371,
+        "mae": 1.6945,
+        "rmse": 2.2004,
+        "spearman": 0.5467,
+        "bias": 0.3929,
+        "interval_coverage": 0.8375,
+        "interval_mean_width": 6.0765,
+        "mae_ci90": [
+          1.5641,
+          1.8244
+        ],
+        "n_boot": 300,
+        "block": "player"
+      },
+      "fit_seconds": 5.63,
+      "training_info": null
+    },
+    {
+      "algorithm": "lightgbm",
+      "description": "Gradient-boosted trees (LightGBM) challenger",
+      "servable": true,
+      "params": {
+        "num_leaves": 7,
+        "min_child_samples": 20,
+        "n_estimators": 400,
+        "learning_rate": 0.03
+      },
+      "tuning": [
+        {
+          "params": {
+            "num_leaves": 7,
+            "min_child_samples": 20,
+            "n_estimators": 400,
+            "learning_rate": 0.03
+          },
+          "cv_mae": 1.6589
+        },
+        {
+          "params": {
+            "num_leaves": 7,
+            "min_child_samples": 20,
+            "n_estimators": 200,
+            "learning_rate": 0.03
+          },
+          "cv_mae": 1.6606
+        },
+        {
+          "params": {
+            "num_leaves": 15,
+            "min_child_samples": 20,
+            "n_estimators": 200,
+            "learning_rate": 0.03
+          },
+          "cv_mae": 1.6617
+        },
+        {
+          "params": {
+            "num_leaves": 15,
+            "min_child_samples": 20,
+            "n_estimators": 400,
+            "learning_rate": 0.03
+          },
+          "cv_mae": 1.6741
+        },
+        {
+          "params": {
+            "num_leaves": 7,
+            "min_child_samples": 50,
+            "n_estimators": 200,
+            "learning_rate": 0.03
+          },
+          "cv_mae": 1.7058
+        },
+        {
+          "params": {
+            "num_leaves": 7,
+            "min_child_samples": 50,
+            "n_estimators": 400,
+            "learning_rate": 0.03
+          },
+          "cv_mae": 1.707
+        },
+        {
+          "params": {
+            "num_leaves": 15,
+            "min_child_samples": 50,
+            "n_estimators": 200,
+            "learning_rate": 0.03
+          },
+          "cv_mae": 1.7108
+        },
+        {
+          "params": {
+            "num_leaves": 15,
+            "min_child_samples": 50,
+            "n_estimators": 400,
+            "learning_rate": 0.03
+          },
+          "cv_mae": 1.7318
+        }
+      ],
+      "validation": {
+        "n": 352,
+        "mae": 1.6726,
+        "rmse": 2.0745,
+        "spearman": 0.5578,
+        "bias": 0.0037
+      },
+      "calibration": {
+        "n": 367,
+        "conformal": {
+          "<15 mpg": {
+            "q": 3.6489330812646386,
+            "n": 50
+          },
+          "15-25 mpg": {
+            "q": 3.3504624977004727,
+            "n": 146
+          },
+          "25+ mpg": {
+            "q": 2.827285814402882,
+            "n": 171
+          },
+          "all": {
+            "q": 3.105925229398881,
+            "n": 367
+          }
+        }
+      },
+      "test": {
+        "n": 371,
+        "mae": 1.7202,
+        "rmse": 2.2342,
+        "spearman": 0.5361,
+        "bias": 0.158,
+        "interval_coverage": 0.8516,
+        "interval_mean_width": 6.1499,
+        "mae_ci90": [
+          1.593,
+          1.8468
+        ],
+        "n_boot": 300,
+        "block": "player"
+      },
+      "fit_seconds": 8.32,
+      "training_info": null
+    },
+    {
+      "algorithm": "torch_mlp",
+      "description": "PyTorch tabular MLP (2 hidden layers, early stopping)",
+      "servable": true,
+      "params": {
+        "hidden": [
+          32
+        ],
+        "dropout": 0.0
+      },
+      "tuning": [
+        {
+          "params": {
+            "hidden": [
+              32
+            ],
+            "dropout": 0.0
+          },
+          "cv_mae": 1.658
+        },
+        {
+          "params": {
+            "hidden": [
+              64,
+              32
+            ],
+            "dropout": 0.1
+          },
+          "cv_mae": 1.676
+        }
+      ],
+      "validation": {
+        "n": 352,
+        "mae": 1.6645,
+        "rmse": 2.0781,
+        "spearman": 0.5614,
+        "bias": 0.1931
+      },
+      "calibration": {
+        "n": 367,
+        "conformal": {
+          "<15 mpg": {
+            "q": 3.840563166985312,
+            "n": 50
+          },
+          "15-25 mpg": {
+            "q": 3.247226790787126,
+            "n": 146
+          },
+          "25+ mpg": {
+            "q": 2.746155013061408,
+            "n": 171
+          },
+          "all": {
+            "q": 3.099525170705263,
+            "n": 367
+          }
+        }
+      },
+      "test": {
+        "n": 371,
+        "mae": 1.7381,
+        "rmse": 2.2576,
+        "spearman": 0.533,
+        "bias": 0.3843,
+        "interval_coverage": 0.8023,
+        "interval_mean_width": 6.0101,
+        "mae_ci90": [
+          1.6125,
+          1.873
+        ],
+        "n_boot": 300,
+        "block": "player"
+      },
+      "fit_seconds": 13.76,
+      "training_info": {
+        "epochs_run": 69,
+        "best_val_loss_std_units": 0.48842597007751465,
+        "train_seconds": 0.49,
+        "torch_version": "2.14.0+cu130",
+        "device": "cpu",
+        "seed": 601,
+        "internal_holdout_rows": 363
+      }
+    }
+  ],
+  "references": {
+    "current_raptor_carry_forward (not servable after 2022)": {
+      "validation": {
+        "n": 352,
+        "mae": 1.6841,
+        "rmse": 2.2055,
+        "spearman": 0.5479,
+        "bias": -0.1245
+      },
+      "test": {
+        "n": 371,
+        "mae": 1.7626,
+        "rmse": 2.2575,
+        "spearman": 0.5299,
+        "bias": -0.0932
+      },
+      "fit": {
+        "slope": 0.5726,
+        "intercept": 0.2364
+      }
+    }
+  },
+  "backtest": [
+    {
+      "origin": "2016-17",
+      "n": 339,
+      "mean": 2.2186,
+      "pm_baseline": 2.052,
+      "ridge": 1.594,
+      "lightgbm": 1.565,
+      "torch_mlp": 1.6127
+    },
+    {
+      "origin": "2017-18",
+      "n": 335,
+      "mean": 2.1798,
+      "pm_baseline": 2.0744,
+      "ridge": 1.6836,
+      "lightgbm": 1.7026,
+      "torch_mlp": 1.725
+    },
+    {
+      "origin": "2018-19",
+      "n": 357,
+      "mean": 2.3647,
+      "pm_baseline": 2.1192,
+      "ridge": 1.682,
+      "lightgbm": 1.7144,
+      "torch_mlp": 1.7122
+    },
+    {
+      "origin": "2019-20",
+      "n": 352,
+      "mean": 2.1553,
+      "pm_baseline": 2.0164,
+      "ridge": 1.6479,
+      "lightgbm": 1.6726,
+      "torch_mlp": 1.6645
+    },
+    {
+      "origin": "2020-21",
+      "n": 367,
+      "mean": 2.2932,
+      "pm_baseline": 2.1734,
+      "ridge": 1.7755,
+      "lightgbm": 1.7943,
+      "torch_mlp": 1.7575
+    },
+    {
+      "origin": "2021-22",
+      "n": 371,
+      "mean": 2.2343,
+      "pm_baseline": 2.0405,
+      "ridge": 1.693,
+      "lightgbm": 1.7176,
+      "torch_mlp": 1.7424
+    }
+  ],
+  "slices_test": {
+    "minutes": [
+      {
+        "slice": "15-25 mpg",
+        "n": 163,
+        "mae": 1.7987,
+        "small_sample": false
+      },
+      {
+        "slice": "25+ mpg",
+        "n": 164,
+        "mae": 1.5651,
+        "small_sample": false
+      },
+      {
+        "slice": "<15 mpg",
+        "n": 44,
+        "mae": 2.1991,
+        "small_sample": false
+      }
+    ],
+    "experience": [
+      {
+        "slice": "0-1",
+        "n": 104,
+        "mae": 1.8227,
+        "small_sample": false
+      },
+      {
+        "slice": "2-4",
+        "n": 112,
+        "mae": 1.4974,
+        "small_sample": false
+      },
+      {
+        "slice": "5-8",
+        "n": 89,
+        "mae": 1.7255,
+        "small_sample": false
+      },
+      {
+        "slice": "9+",
+        "n": 66,
+        "mae": 1.8168,
+        "small_sample": false
+      }
+    ],
+    "prior_evidence": [
+      {
+        "slice": "has prior season",
+        "n": 315,
+        "mae": 1.6748,
+        "small_sample": false
+      },
+      {
+        "slice": "no prior",
+        "n": 56,
+        "mae": 1.8258,
+        "small_sample": false
+      }
+    ],
+    "role": [
+      {
+        "slice": "bench",
+        "n": 190,
+        "mae": 1.7746,
+        "small_sample": false
+      },
+      {
+        "slice": "starter",
+        "n": 181,
+        "mae": 1.6372,
+        "small_sample": false
+      }
+    ],
+    "salary_band": [
+      {
+        "slice": "no salary record",
+        "n": 371,
+        "mae": 1.6945,
+        "small_sample": false
+      }
+    ]
+  },
+  "selection_rationale": "Lowest validation MAE among servable models was ridge (1.6479). Selected ridge.",
+  "limitations": [
+    "Box-score features only; no lineup/stint data, so defensive impact is weakly measured.",
+    "Target is an external estimate (RAPTOR), available only through 2021-22.",
+    "2019-20 (bubble) and 2020-21 (72 games, limited crowds) are shifted seasons used for validation/calibration.",
+    "Age is unavailable; experience-in-dataset is left-censored at 2010-11.",
+    "Salary is not an input."
+  ],
+  "environment": {
+    "python": "3.11.15",
+    "sklearn": "1.9.1",
+    "numpy": "2.4.6",
+    "pandas": "3.0.6",
+    "platform": "Linux-6.18.44-fc-v37-x86_64-with-glibc2.39",
+    "seed": 20240601
+  },
+  "trained_at": "2026-09-29T06:39:44.192352",
+  "train_seconds": 71.6,
+  "artifact_sha256": "7a1103fd7cd012151cac3e28a0d12af64df76567e23a11131c051fcd07d73d14"
+}

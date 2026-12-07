@@ -1,0 +1,39 @@
+{
+  "source": {
+    "storageSource": { "bucket": "__PROJECT___cloudbuild", "object": "source/valyou-latest.tgz" }
+  },
+  "serviceAccount": "projects/__PROJECT__/serviceAccounts/__NUMBER__-compute@developer.gserviceaccount.com",
+  "options": { "logging": "CLOUD_LOGGING_ONLY" },
+  "availableSecrets": {
+    "secretManager": [
+      { "versionName": "projects/__PROJECT__/secrets/kaggle-api-token/versions/latest", "env": "KAGGLE_TOKEN" }
+    ]
+  },
+  "steps": [
+    {
+      "name": "gcr.io/cloud-builders/docker",
+      "entrypoint": "bash",
+      "env": ["DOCKER_BUILDKIT=1"],
+      "secretEnv": ["KAGGLE_TOKEN"],
+      "args": [
+        "-c",
+        "umask 077 && printf %s \"$$KAGGLE_TOKEN\" > /tmp/kaggle_token && docker build --secret id=kaggle,src=/tmp/kaggle_token -f deploy/container/Dockerfile -t __REGION__-docker.pkg.dev/__PROJECT__/valyou/valyou:refresh-$BUILD_ID . ; s=$$?; rm -f /tmp/kaggle_token; exit $$s"
+      ]
+    },
+    {
+      "name": "gcr.io/cloud-builders/docker",
+      "args": ["push", "__REGION__-docker.pkg.dev/__PROJECT__/valyou/valyou:refresh-$BUILD_ID"]
+    },
+    {
+      "name": "gcr.io/google.com/cloudsdktool/cloud-sdk:slim",
+      "entrypoint": "gcloud",
+      "args": [
+        "run", "deploy", "__SERVICE__", "--image", "__REGION__-docker.pkg.dev/__PROJECT__/valyou/valyou:refresh-$BUILD_ID",
+        "--region", "__REGION__", "--allow-unauthenticated", "--port", "8080", "--memory", "2Gi", "--cpu", "1",
+        "--cpu-boost", "--execution-environment", "gen2", "--min-instances", "0", "--max-instances", "1", "--timeout", "300"
+      ]
+    }
+  ],
+  "timeout": "3600s",
+  "tags": ["valyou-scheduled-refresh"]
+}

@@ -1,0 +1,59 @@
+[project]
+name = "valyou"
+version = "0.1.0"
+description = "ValYou: NBA player valuation and decision-support backend (API, data pipeline, models, simulations)."
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.8",
+    "pydantic-settings>=2.4",
+    "sqlalchemy>=2.0.30",
+    "alembic>=1.13",
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "pyarrow>=16",
+    "scikit-learn>=1.5",
+    "lightgbm>=4.3",
+    "httpx>=0.27",
+    "python-multipart>=0.0.9",
+    "typer>=0.12",
+    "lxml>=5",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.2"]
+ml = ["torch>=2.3"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "pandas-stubs",
+]
+
+[project.scripts]
+valyou = "valyou.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.8.17,<0.9.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = false
+check_untyped_defs = false
