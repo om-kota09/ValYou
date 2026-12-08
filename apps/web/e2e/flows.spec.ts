@@ -15,7 +15,7 @@ test('overview loads with headline numbers', async ({ page }) => {
   await expect(page.getByText('valyou').filter({ visible: true }).first()).toBeVisible()
   await expect(page.locator('table.data tbody tr').first()).toBeVisible()
   // Every season has a comparison chart: against salary, or against the market estimate.
-  await expect(page.getByText(/vs estimated annual value/).first()).toBeVisible()
+  await expect(page.getByText(/Who is underpaid, who is overpaid|Worth against typical pay/).first()).toBeVisible()
   await expect(page.locator('.recharts-scatter-symbol').first()).toBeVisible()
   await page.screenshot({ path: 'e2e/out/overview.png', fullPage: true })
 })
@@ -28,11 +28,11 @@ test('search opens a player profile and window change updates the URL', async ({
   await page.getByRole('option', { name: new RegExp(name) }).first().click()
   await expect(page).toHaveURL(/\/nba\/players\/\d+/)
   await expect(page.getByRole('heading', { name })).toBeVisible()
-  await expect(page.getByText(/Est. annual value/i).first()).toBeVisible()
+  await expect(page.getByText(/Worth this season/i).first()).toBeVisible()
   await page.screenshot({ path: 'e2e/out/profile.png', fullPage: true })
   await page.getByRole('radio', { name: /Last 30 days/i }).click()
   await expect(page).toHaveURL(/window=last_30_days/)
-  await expect(page.getByText(/Est. annual value/i).first()).toBeVisible()
+  await expect(page.getByText(/Worth this season/i).first()).toBeVisible()
 })
 
 test('players table lists the league', async ({ page }) => {
@@ -44,14 +44,14 @@ test('players table lists the league', async ({ page }) => {
 test('compare aligns two players', async ({ page, request }) => {
   const { season, players } = await topPlayers(request)
   await page.goto(`/nba/compare?ids=${players[0].player_id},${players[1].player_id}&season=${season}`)
-  await expect(page.getByRole('cell', { name: 'Est. annual value' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Worth', exact: true })).toBeVisible()
   await page.screenshot({ path: 'e2e/out/compare.png', fullPage: true })
 })
 
 test('compare suggests players when none are chosen', async ({ page }) => {
   await page.goto('/nba/compare')
   await page.getByRole('button', { name: 'Compare the top 3' }).click()
-  await expect(page.getByRole('cell', { name: 'Est. annual value' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Worth', exact: true })).toBeVisible()
 })
 
 test('scenario lab runs a simulation', async ({ page, request }) => {

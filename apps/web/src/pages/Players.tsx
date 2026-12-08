@@ -4,19 +4,18 @@ import { useEffect, useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMeta } from '../lib/meta'
 import { SeasonPicker } from '../components/SeasonPicker'
-import { Avatar, Badge, Card, Delta, Empty, ErrorState, Loading, PageHeader } from '../components/ui'
+import { Avatar, Badge, Card, Empty, ErrorState, Loading, PageHeader, Verdict } from '../components/ui'
 import { apiGet, type PlayersResponse } from '../lib/api'
 import { date, money, num, pct } from '../lib/format'
 
 const COLS: { key: string; label: string; sortable?: string; right?: boolean }[] = [
   { key: 'name', label: 'Player', sortable: 'name' },
-  { key: 'value', label: 'Est. value', sortable: 'value', right: true },
-  { key: 'salary', label: 'Salary', sortable: 'salary', right: true },
-  { key: 'surplus', label: 'Surplus', sortable: 'surplus', right: true },
-  { key: 'market', label: 'Market est.', sortable: 'market', right: true },
-  { key: 'value_vs_market', label: 'Value − market', sortable: 'value_vs_market', right: true },
-  { key: 'contribution', label: 'Contribution /100', sortable: 'contribution', right: true },
-  { key: 'uncertainty', label: '80% range width', sortable: 'uncertainty', right: true },
+  { key: 'value', label: 'Worth', sortable: 'value', right: true },
+  { key: 'salary', label: 'Paid', sortable: 'salary', right: true },
+  { key: 'surplus', label: 'Verdict', sortable: 'surplus', right: true },
+  { key: 'market', label: 'Typical pay', sortable: 'market', right: true },
+  { key: 'value_vs_market', label: 'vs typical pay', sortable: 'value_vs_market', right: true },
+  { key: 'contribution', label: 'Impact', sortable: 'contribution', right: true },
   { key: 'games', label: 'GP', sortable: 'games', right: true },
   { key: 'minutes', label: 'Min', sortable: 'minutes', right: true },
 ]
@@ -71,7 +70,7 @@ export default function Players() {
   return (
     <div className="space-y-4">
       <PageHeader eyebrow="Players" title="Every player in the league pool">
-        Search, filter and sort the season&apos;s reference pool by estimated value, salary or surplus. Filters live in the URL, so a refresh or the back button keeps your view.
+        Every player this season with what his play was worth, what he was paid and whether that makes him underpaid or overpaid. Click a column to sort.
       </PageHeader>
       <Card>
         <div className="flex flex-wrap items-end gap-3">
@@ -126,7 +125,7 @@ export default function Players() {
       {d && (
         <Card
           title={`${d.total} players`}
-          subtitle={`Snapshot ${date(d.snapshot_as_of)} · pool of ${d.pool_size} · values are for the ${d.season} season${d.salary_available ? '' : ' · no reported salaries this season, so the gap to the market estimate replaces salary and surplus'}`}
+          subtitle={`Snapshot ${date(d.snapshot_as_of)} · pool of ${d.pool_size} · worth is for the ${d.season} season · impact is points per 100 possessions against an average player${d.salary_available ? '' : ' · salaries for this season aren’t known yet, so players are compared with typical pay'}`}
           actions={q.isFetching ? <span className="text-[13px] text-muted">Updating…</span> : undefined}
         >
           {d.items.length === 0 ? (
@@ -174,19 +173,18 @@ export default function Players() {
                         <>
                           <td className="r">
                             {r.salary === null ? <span className="text-muted" title="No salary record for this player-season">n/a</span> : money(r.salary)}
-                            {r.salary_quality_flag && <span title="Possible source copy error" className="ml-1 text-warn">*</span>}
+                            {r.salary_quality_flag && <span title="The source lists the same salary as last season, which may be a copying error" className="ml-1 text-warn">*</span>}
                           </td>
-                          <td className="r">{r.surplus === null ? <span className="text-muted">n/a</span> : <Delta value={r.surplus} format={(v) => money(v, { signed: true })} />}</td>
+                          <td className="r">{r.salary === null ? <span className="text-muted">n/a</span> : <Verdict short worth={r.value} against={r.salary} basis="pay" />}</td>
                         </>
                       )}
                       <td className="r">{money(r.market_estimate)}</td>
                       {!d.salary_available && (
-                        <td className="r" title="Estimated value minus the market model's estimate (not a surplus: no reported salary this season)">
-                          <Delta value={r.value_vs_market} format={(v) => money(v, { signed: true })} />
+                        <td className="r" title="His worth against what players like him usually earn (salaries for this season aren't known yet)">
+                          <Verdict short worth={r.value} against={r.market_estimate} basis="typical" />
                         </td>
                       )}
-                      <td className="r">{num(r.contribution, 1, { signed: true })}</td>
-                      <td className="r text-muted">{money(r.value_width)}</td>
+                      <td className="r" title="Points per 100 possessions compared with an average player">{num(r.contribution, 1, { signed: true })}</td>
                       <td className="r">{r.games}</td>
                       <td className="r">{num(r.minutes, 0)}</td>
                     </tr>

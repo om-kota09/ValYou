@@ -4,7 +4,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CartesianGrid, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartTip } from '../../components/charts'
 import { PlayerSearch } from '../../components/PlayerSearch'
-import { Card, Delta, Empty, ErrorState, InfoTip, Kpi, Loading, Notice, PageHeader } from '../../components/ui'
+import { Card, Empty, ErrorState, HowToRead, InfoTip, Kpi, Loading, Notice, PageHeader, Verdict } from '../../components/ui'
+import { TYPICAL, TYPICAL_TIP, WORTH, WORTH_TIP, likely, verdict } from '../../lib/words'
 import { apiGet } from '../../lib/api'
 import { AXIS_TICK } from '../../lib/chartStyle'
 import { money, num } from '../../lib/format'
@@ -32,13 +33,13 @@ function GapTable({ rows, bySalary }: { rows: MlbRow[]; bySalary: boolean }) {
           <tr>
             <th scope="col">Player</th>
             <th scope="col" className="r">
-              {bySalary ? 'Salary' : 'Market est.'}
+              {bySalary ? 'Paid' : TYPICAL}
             </th>
             <th scope="col" className="r">
-              Value
+              {WORTH}
             </th>
             <th scope="col" className="r">
-              {bySalary ? 'Surplus' : 'Value vs market'}
+              Verdict
             </th>
           </tr>
         </thead>
@@ -54,9 +55,12 @@ function GapTable({ rows, bySalary }: { rows: MlbRow[]; bySalary: boolean }) {
                 </div>
               </td>
               <td className="r figure">{money(payOf(r, bySalary))}</td>
-              <td className="r figure">{money(r.value)}</td>
               <td className="r figure">
-                <Delta value={r.gap} format={(x) => money(x, { signed: true })} />
+                {money(r.value)}
+                <div className="font-sans text-[11.5px] text-faint">{likely(r.value_lo, r.value_hi)}</div>
+              </td>
+              <td className="r text-[13px]">
+                <Verdict worth={r.value} against={payOf(r, bySalary)} basis={bySalary ? 'pay' : 'typical'} />
               </td>
             </tr>
           ))}
@@ -83,7 +87,8 @@ export default function MlbOverview() {
   if (!meta.data.available) return <MlbUnavailable reason={meta.data.reason} />
   const d = q.data
   const bySalary = d?.comparison_basis !== 'market_estimate'
-  const payWord = bySalary ? 'salary' : 'market estimate'
+  const payWord = bySalary ? 'salary' : 'typical pay'
+  const basis = bySalary ? 'pay' : 'typical'
   const above = (d?.scatter ?? []).filter((r) => (r.gap ?? 0) > 0)
   const below = (d?.scatter ?? []).filter((r) => (r.gap ?? 0) <= 0)
   const maxAxis = Math.max(1, ...(d?.scatter ?? []).flatMap((r) => [r.value ?? 0, payOf(r, bySalary) ?? 0])) * 1.05
@@ -97,7 +102,7 @@ export default function MlbOverview() {
       <PageHeader
         eyebrow={`MLB · ${d?.season ?? season} season`}
         title="What MLB players are worth, next to their salary"
-        fact={d ? `${num(d.players, 0)} players this season · ${d.valued} valued from runs above replacement` : undefined}
+        fact={d ? `${num(d.players, 0)} players this season · ${d.valued} played enough to be valued` : undefined}
         actions={
           <div>
             <label htmlFor={sid} className="label block">
@@ -119,26 +124,27 @@ export default function MlbOverview() {
           </div>
         }
       >
-        Every plate appearance is scored by the runs it added, from Retrosheet play-by-play. Hitters are valued within their fielding position and pitchers within their role, splitting what the league paid that group by runs above a replacement player.
+        Every plate appearance is scored by the runs it added or saved. That turns each player&apos;s season into a dollar figure, set beside what he was actually paid, so you can see who is underpaid and who is overpaid.
       </PageHeader>
 
       {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {!d && q.isLoading && <Loading rows={6} />}
       {d && (
         <div className="space-y-6">
+          <HowToRead payWord="salary" scope="MLB players at each position" typicalOnly={!bySalary} />
           {!d.salary_known && (
             <Notice tone="info">
-              Salaries for {d.season} are not in the salary file yet (it runs through {d.last_salary_season}). Each position&apos;s budget is carried from {d.last_salary_season}, and values are compared with the market estimate instead of a salary.
+              Salaries for {d.season} aren&apos;t published in our source yet (it runs through {d.last_salary_season}). Until they are, each player is compared with what players like him usually earn.
             </Notice>
           )}
           <div className="enter-3 grid grid-cols-1 border-y border-border sm:grid-cols-2 xl:grid-cols-4">
-            <Kpi label={d.salary_known ? 'Paid to valued players' : 'Budget for valued players'} sub={d.salary_known ? `${num(d.valued_with_salary, 0)} valued players with a salary` : `carried from ${d.last_salary_season}`}>
+            <Kpi label="Total pay being split" sub={d.salary_known ? `across ${num(d.valued_with_salary, 0)} players with a salary` : `using ${d.last_salary_season} pay levels`}>
               {money(d.valued_budget)}
             </Kpi>
-            <Kpi label={`Valued above ${payWord}`} sub={`of ${d.scatter.length} compared`}>
+            <Kpi label={bySalary ? 'Underpaid players' : 'Worth more than typical'} sub={`of ${d.scatter.length} compared`}>
               {above.length} <span className="text-[14px] text-muted">players</span>
             </Kpi>
-            <Kpi label={d.salary_known ? 'Largest surplus' : 'Most above market'} sub={d.favorable[0] ? <Delta value={d.favorable[0].gap} format={(x) => money(x, { signed: true })} /> : undefined}>
+            <Kpi label={bySalary ? 'Most underpaid' : 'Furthest above typical'} sub={d.favorable[0] ? <Verdict worth={d.favorable[0].value} against={payOf(d.favorable[0], bySalary)} basis={basis} /> : undefined}>
               {d.favorable[0] ? (
                 <Link className="link" to={`/mlb/players/${d.favorable[0].id}`}>
                   {d.favorable[0].name}
@@ -147,7 +153,7 @@ export default function MlbOverview() {
                 '—'
               )}
             </Kpi>
-            <Kpi label={d.salary_known ? 'Largest shortfall' : 'Most below market'} sub={d.unfavorable[0] ? <Delta value={d.unfavorable[0].gap} format={(x) => money(x, { signed: true })} /> : undefined}>
+            <Kpi label={bySalary ? 'Most overpaid' : 'Furthest below typical'} sub={d.unfavorable[0] ? <Verdict worth={d.unfavorable[0].value} against={payOf(d.unfavorable[0], bySalary)} basis={basis} /> : undefined}>
               {d.unfavorable[0] ? (
                 <Link className="link" to={`/mlb/players/${d.unfavorable[0].id}`}>
                   {d.unfavorable[0].name}
@@ -162,22 +168,22 @@ export default function MlbOverview() {
             <Card
               title={
                 <span className="flex items-center gap-1">
-                  {d.salary_known ? 'Salary' : 'Market estimate'} vs estimated value
-                  <InfoTip text="Each dot is a valued player. His value splits what his position or pitching role was paid by runs above a replacement player, so a dot above the dashed line produced more than his share." />
+                  {bySalary ? 'Who is underpaid, who is overpaid' : 'Worth against typical pay'}
+                  <InfoTip text={bySalary ? WORTH_TIP : TYPICAL_TIP} />
                 </span>
               }
-              subtitle={`Above the dashed line, a player is valued above his ${payWord}. Click a dot to open the player.`}
+              subtitle={`Each dot is a player. Above the dashed line he was worth more than his ${payWord}; below it, less. Click a dot to open the player.`}
             >
               {d.scatter.length === 0 ? (
                 <Empty title="No valued players to compare this season" />
               ) : (
                 <>
-                  <div className="h-[400px] w-full" role="img" aria-label={`Scatter plot of ${d.scatter.length} players: ${payWord} on the horizontal axis, estimated value on the vertical axis.`}>
+                  <div className="h-[400px] w-full" role="img" aria-label={`Scatter plot of ${d.scatter.length} players: ${payWord} on the horizontal axis, worth on the vertical axis.`}>
                     <ResponsiveContainer width="100%" height="100%">
                       <ScatterChart margin={{ top: 8, right: 16, bottom: 28, left: 8 }}>
                         <CartesianGrid stroke="var(--chart-grid)" />
-                        <XAxis type="number" dataKey="pay" name={payWord} domain={[0, maxAxis]} tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: 'var(--border-strong)' }} label={{ value: d.salary_known ? 'Salary' : 'Market estimate', position: 'insideBottom', offset: -18, fill: 'var(--muted)', fontSize: 12 }} />
-                        <YAxis type="number" dataKey="value" name="Estimated value" domain={[0, maxAxis]} tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={false} width={64} />
+                        <XAxis type="number" dataKey="pay" name={payWord} domain={[0, maxAxis]} tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: 'var(--border-strong)' }} label={{ value: bySalary ? 'Paid (salary)' : `${TYPICAL} for players like him`, position: 'insideBottom', offset: -18, fill: 'var(--muted)', fontSize: 12 }} />
+                        <YAxis type="number" dataKey="value" name={WORTH} domain={[0, maxAxis]} tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={false} width={64} />
                         <ReferenceLine segment={[{ x: 0, y: 0 }, { x: maxAxis, y: maxAxis }]} stroke="var(--border-strong)" strokeDasharray="5 4" ifOverflow="hidden" />
                         <Tooltip
                           cursor={{ strokeDasharray: '3 3', stroke: 'var(--border-strong)' }}
@@ -190,35 +196,33 @@ export default function MlbOverview() {
                                   {r.name} <span className="font-normal text-muted">{r.label} · {r.team}</span>
                                 </div>
                                 <div className="tnum">
-                                  {d.salary_known ? 'Salary' : 'Market estimate'} {money(payOf(r, bySalary))}
+                                  {bySalary ? 'Paid' : TYPICAL} {money(payOf(r, bySalary))}
                                 </div>
                                 <div className="tnum">
-                                  Value {money(r.value)} ({money(r.value_lo)}–{money(r.value_hi)})
+                                  {WORTH} {money(r.value)} <span className="text-muted">({likely(r.value_lo, r.value_hi)})</span>
                                 </div>
-                                <div className="tnum">
-                                  {d.salary_known ? 'Surplus' : 'Value vs market'} {money(r.gap, { signed: true })}
-                                </div>
+                                <div className="font-medium">{verdict(r.value, payOf(r, bySalary), basis)?.text}</div>
                               </ChartTip>
                             )
                           }}
                         />
-                        <Scatter name="At or below" data={scatter(below)} fill="var(--chart-2)" fillOpacity={0.45} onClick={open} cursor="pointer" isAnimationActive={false} />
-                        <Scatter name="Valued above" data={scatter(above)} fill="var(--chart-1)" fillOpacity={0.75} onClick={open} cursor="pointer" isAnimationActive={false} />
+                        <Scatter name="Worth less" data={scatter(below)} fill="var(--chart-2)" fillOpacity={0.45} onClick={open} cursor="pointer" isAnimationActive={false} />
+                        <Scatter name="Worth more" data={scatter(above)} fill="var(--chart-1)" fillOpacity={0.75} onClick={open} cursor="pointer" isAnimationActive={false} />
                       </ScatterChart>
                     </ResponsiveContainer>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-muted">
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-chart-1" aria-hidden /> Valued above {payWord} ({above.length})
+                      <span className="h-2.5 w-2.5 rounded-full bg-chart-1" aria-hidden /> Worth more than {bySalary ? 'he was paid' : 'typical pay'} ({above.length})
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-chart-2/60" aria-hidden /> At or below ({below.length})
+                      <span className="h-2.5 w-2.5 rounded-full bg-chart-2/60" aria-hidden /> Worth the same or less ({below.length})
                     </span>
                   </div>
                 </>
               )}
             </Card>
-            <Card title="Positions and roles this season" subtitle="Each group shares what its players were paid, split by runs above a replacement player.">
+            <Card title="Pay by position" subtitle="Each position's total pay is shared among its players by how many runs each one added.">
               <div className="table-wrap" tabIndex={0}>
                 <table className="data">
                   <thead>
@@ -231,7 +235,7 @@ export default function MlbOverview() {
                         {d.salary_known ? 'Paid' : 'Budget'}
                       </th>
                       <th scope="col" className="r">
-                        <span title="Runs per plate appearance (per batter faced for pitchers): group average and the backups' pooled rate that sets replacement level">Runs/PA avg · repl.</span>
+                        <span title="Runs added per plate appearance (per batter faced for pitchers): the position's average, then the level of a typical backup">Runs per PA: avg · backup</span>
                       </th>
                     </tr>
                   </thead>
@@ -250,16 +254,16 @@ export default function MlbOverview() {
                 </table>
               </div>
               <p className="mt-3 text-[12.5px] text-muted">
-                Fielding and baserunning are not counted. <Link className="link" to="/mlb/models">How the MLB model works</Link>
+                Fielding and baserunning aren&apos;t counted. <Link className="link" to="/mlb/models">How the MLB model works</Link>
               </p>
             </Card>
           </div>
 
           <div className="grid gap-6 xl:grid-cols-2">
-            <Card title={d.salary_known ? 'Largest surpluses' : 'Most above market'} subtitle={d.salary_known ? 'Estimated value minus salary' : 'Estimated value minus market estimate'}>
+            <Card title={bySalary ? 'Most underpaid' : 'Worth most above typical pay'} subtitle={bySalary ? 'Worth far more than his salary. Young players before free agency often top this list, because their pay is held down by the rules.' : 'Worth far more than players like him usually earn.'}>
               <GapTable rows={d.favorable} bySalary={bySalary} />
             </Card>
-            <Card title={d.salary_known ? 'Largest shortfalls' : 'Most below market'} subtitle={d.salary_known ? 'Salary above estimated value' : 'Market estimate above estimated value'}>
+            <Card title={bySalary ? 'Most overpaid' : 'Worth most below typical pay'} subtitle="Paid more than his play was worth. Injured stars and big long-term deals often land here; it doesn't make him a bad player.">
               <GapTable rows={d.unfavorable} bySalary={bySalary} />
             </Card>
           </div>

@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useId } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Card, Delta, Empty, ErrorState, Loading, PageHeader } from '../../components/ui'
+import { Card, Empty, ErrorState, Loading, PageHeader, Verdict } from '../../components/ui'
 import { apiGet } from '../../lib/api'
 import { money, num } from '../../lib/format'
 import { MLB_GROUPS, useMlbMeta, type MlbRow } from '../../lib/mlb'
@@ -52,7 +52,7 @@ export default function MlbPlayers() {
   return (
     <div>
       <PageHeader eyebrow="MLB · Players" title="Every MLB player who batted or pitched">
-        Hitters with 100 plate appearances and pitchers with enough batters faced get a value. Every player has a market estimate, and a salary where the salary file has one. Filters live in the URL.
+        Every hitter with 100 plate appearances and every pitcher with enough batters faced gets a worth and a verdict. Everyone shows his salary, where known, and what players like him usually earn.
       </PageHeader>
       <div className="mb-5 flex flex-wrap items-end gap-3">
         <div>
@@ -86,7 +86,7 @@ export default function MlbPlayers() {
           <input id={ids.q} className="input mt-1 w-full" placeholder="Filter by name" defaultValue={name} onChange={(e) => set({ q: e.target.value })} />
         </div>
       </div>
-      <Card title={`${num(total, 0)} players`} subtitle={`${season} regular season. Players too briefly used to value sort by market estimate. Two-way players add their hitting and pitching values.`}>
+      <Card title={`${num(total, 0)} players`} subtitle={`${season} regular season. Players who played too little to value sort by typical pay. Two-way players add up their hitting and pitching.`}>
         {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
         {!q.data && q.isLoading && <Loading rows={10} />}
         {q.data && q.data.items.length === 0 && <Empty title="No players match these filters" />}
@@ -101,9 +101,9 @@ export default function MlbPlayers() {
                   {head('pa', 'PA')}
                   {head('bf', 'BF')}
                   {head('salary', 'Salary')}
-                  {head('value', 'Value')}
-                  {head('market_estimate', 'Market est.')}
-                  {head('surplus', 'Surplus')}
+                  {head('value', 'Worth')}
+                  {head('market_estimate', 'Typical pay')}
+                  {head('surplus', 'Verdict')}
                 </tr>
               </thead>
               <tbody>
@@ -137,8 +137,8 @@ export default function MlbPlayers() {
                       )}
                     </td>
                     <td className="r figure">{money(r.market_estimate)}</td>
-                    <td className="r figure">
-                      <Delta value={r.surplus} format={(x) => money(x, { signed: true })} />
+                    <td className="r text-[13px]">
+                      {r.salary !== null ? <Verdict short worth={r.value} against={r.salary} basis="pay" /> : <Verdict short worth={r.value} against={r.market_estimate} basis="typical" />}
                     </td>
                   </tr>
                 ))}

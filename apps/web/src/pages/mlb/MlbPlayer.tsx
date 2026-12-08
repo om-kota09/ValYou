@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ValueRangeBar } from '../../components/charts'
-import { Card, Delta, ErrorState, InfoTip, Initials, Loading, Stat } from '../../components/ui'
+import { Card, ErrorState, InfoTip, Initials, Loading, Stat, Verdict } from '../../components/ui'
+import { likely, summary } from '../../lib/words'
 import { apiGet } from '../../lib/api'
 import { money, num } from '../../lib/format'
 import { JOB_LABEL, type MlbPlayer as Data, type MlbSeasonRow } from '../../lib/mlb'
@@ -78,29 +79,32 @@ export default function MlbPlayer() {
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <div>
                   <div className="label flex items-center gap-1">
-                    Est. value
-                    <InfoTip text="What the league paid this player's position or pitching role this season, split by runs above a replacement player. A model estimate, not a contract offer." label="About Est. value" />
+                    Worth this season
+                    <InfoTip text="What the league paid this player's position or pitching role this season, split by runs above a replacement player. A model estimate, not a contract offer." label="About worth" />
                   </div>
                   <div className="figure mt-1 text-[40px] font-medium leading-none tracking-[-0.02em]">{money(s.value)}</div>
                 </div>
                 <div className="tnum pb-1 text-right text-[13px] text-muted">
-                  80% range {money(s.value_lo)} – {money(s.value_hi)}
+                  {likely(s.value_lo, s.value_hi)}
                   <div>{s.season} season</div>
                 </div>
               </div>
-              <div className="mt-5">
+              <p className="mt-4 max-w-[62ch] text-[14px] leading-relaxed">
+                {summary({ worth: s.value, lo: s.value_lo, hi: s.value_hi, pay: s.salary, payWord: 'salary', typical: s.market_estimate, season: String(s.season) })}
+              </p>
+              <div className="mt-4">
                 <ValueRangeBar value={s.value} lo={s.value_lo} hi={s.value_hi} salary={s.salary} market={s.market_estimate} salaryLabel="Salary" />
               </div>
             </>
           ) : (
             <>
               <div className="label flex items-center gap-1">
-                Market estimate
-                <InfoTip text="What players with this profile (previous seasons' playing time and results, position or role, age and years since debut) are usually paid." label="About Market estimate" />
+                Typical pay for players like him
+                <InfoTip text="What players with this profile (previous seasons' playing time and results, position or role, age and years since debut) are usually paid." label="About typical pay" />
               </div>
               <div className="figure mt-1 text-[40px] font-medium leading-none tracking-[-0.02em]">{money(s?.market_estimate)}</div>
               <div className="tnum mt-2 text-[13px] text-muted">
-                80% range {money(s?.market_lo)} – {money(s?.market_hi)} · salary {money(s?.salary)}
+                {likely(s?.market_lo, s?.market_hi)} · salary {money(s?.salary)}
               </div>
               <p className="mt-4 text-[13px] text-muted">{p.not_valued_reason ?? `Too few plate appearances or batters faced in ${s?.season} to value.`}</p>
             </>
@@ -111,11 +115,11 @@ export default function MlbPlayer() {
       {s && (
         <Card title={`${s.season} season`} subtitle={`${s.teams.length > 1 ? s.teams.join(', ') : (s.team ?? 'No team')} · ${s.games} games${batted ? ` · ${num(s.pa, 0)} plate appearances` : ''}${pitched ? ` · ${innings(s.stats.ip_outs)} innings` : ''}`}>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat label="Salary" value={s.salary === null ? <span className="text-[18px] text-muted">Unavailable</span> : money(s.salary)} sub={s.salary !== null ? 'Reported pay for the season' : s.salary_known ? 'Not in the salary file' : `The salary file runs through ${p.last_salary_season}`} tip="Salaries come from a file compiled from Spotrac; 2020 amounts are prorated for the 60-game season." />
-            <Stat label="Market estimate" value={money(s.market_estimate)} sub={`80% range ${money(s.market_lo)} – ${money(s.market_hi)}`} tip="LightGBM estimate of the player's share of league payroll from the two previous seasons, times this season's payroll." />
-            <Stat label="Surplus" value={s.surplus === null ? <span className="text-[18px] text-muted">n/a</span> : <Delta value={s.surplus} format={(x) => money(x, { signed: true })} />} sub={s.surplus === null ? 'Needs an estimated value and a salary' : 'Estimated value minus salary'} />
+            <Stat label="Paid (salary)" value={s.salary === null ? <span className="text-[18px] text-muted">Unavailable</span> : money(s.salary)} sub={s.salary !== null ? 'Reported pay for the season' : s.salary_known ? 'Not in the salary file' : `The salary file runs through ${p.last_salary_season}`} tip="Salaries come from a file compiled from Spotrac; 2020 amounts are prorated for the 60-game season." />
+            <Stat label="Typical pay" value={money(s.market_estimate)} sub={`What players like him usually earn · ${likely(s.market_lo, s.market_hi)}`} tip="LightGBM estimate of the player's share of league payroll from the two previous seasons, times this season's payroll." />
+            <Stat label="Verdict" value={s.salary !== null ? <Verdict className="text-[20px]" worth={s.value} against={s.salary} basis="pay" /> : <Verdict className="text-[20px]" worth={s.value} against={s.market_estimate} basis="typical" />} sub={s.value === null ? 'Needs enough playing time to value' : s.salary !== null ? 'His worth against his salary' : 'His salary isn’t known yet, so against typical pay'} />
             <Stat
-              label="Runs above replacement"
+              label="Runs added above a backup"
               value={s.rar === null ? <span className="text-[18px] text-muted">n/a</span> : num(s.rar, 1, { signed: true })}
               sub={s.jobs.length ? s.jobs.map((j) => `${jobName(j.valued_as)} ${num(j.rar, 1, { signed: true })}`).join(' · ') : 'Not valued this season'}
               tip="Runs added per plate appearance (prevented per batter faced for pitchers), shrunk toward the league average, above the rate of the players beyond each position's regulars, times plate appearances."
@@ -169,13 +173,13 @@ export default function MlbPlayer() {
                   Salary
                 </th>
                 <th scope="col" className="r">
-                  Value
+                  Worth
                 </th>
                 <th scope="col" className="r">
-                  Market est.
+                  Typical pay
                 </th>
                 <th scope="col" className="r">
-                  Surplus
+                  Verdict
                 </th>
               </tr>
             </thead>
@@ -196,7 +200,7 @@ export default function MlbPlayer() {
                   <td className="r figure">{money(x.value)}</td>
                   <td className="r figure">{money(x.market_estimate)}</td>
                   <td className="r figure">
-                    <Delta value={x.surplus} format={(v) => money(v, { signed: true })} />
+                    {x.salary !== null ? <Verdict short worth={x.value} against={x.salary} basis="pay" /> : <Verdict short worth={x.value} against={x.market_estimate} basis="typical" />}
                   </td>
                 </tr>
               ))}

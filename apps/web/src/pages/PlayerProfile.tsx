@@ -4,9 +4,10 @@ import { useId } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { DriverBars, HistoryChart, ValueRangeBar } from '../components/charts'
 import { useMeta } from '../lib/meta'
-import { Avatar, Badge, Card, Delta, Empty, ErrorState, InfoTip, Loading, Notice, Segmented, Stat } from '../components/ui'
+import { Avatar, Badge, Card, Delta, Empty, ErrorState, InfoTip, Loading, Notice, Segmented, Stat, Verdict } from '../components/ui'
 import { apiGet, type HistoryPoint, type PlayerInfo, type Valuation } from '../lib/api'
 import { date, money, num, pct, STATUS_LABELS, WINDOW_LABELS } from '../lib/format'
+import { TYPICAL, TYPICAL_TIP, WORTH_TIP, likely, summary } from '../lib/words'
 
 const WINDOWS = ['latest_game', 'last_7_days', 'last_30_days', 'season_to_date', 'season', 'custom'] as const
 
@@ -116,20 +117,23 @@ export default function PlayerProfile() {
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <div>
                   <div className="label flex items-center gap-1">
-                    Est. annual value
-                    <InfoTip text={`${current.value.label}. ${current.value.interval_type}. A normative model estimate, not an observed salary.`} label="About Est. annual value" />
+                    Worth this season
+                    <InfoTip text={`${WORTH_TIP} ${current.value.label}. ${current.value.interval_type}.`} label="About worth" />
                   </div>
                   <div className="figure mt-1 text-[40px] font-medium leading-none tracking-[-0.02em]">{money(current.value.estimate)}</div>
                 </div>
                 <div className="tnum pb-1 text-right text-[13px] text-muted">
-                  80% range {money(current.value.lo)} – {money(current.value.hi)}
+                  {likely(current.value.lo, current.value.hi)}
                   <div>
                     as of {date(current.as_of)}
                     {val.isFetching ? ' · updating…' : ''}
                   </div>
                 </div>
               </div>
-              <div className="mt-5">
+              <p className="mt-4 max-w-[62ch] text-[14px] leading-relaxed">
+                {summary({ worth: current.value.estimate, lo: current.value.lo, hi: current.value.hi, pay: current.salary.amount, payWord: 'salary', typical: current.market?.estimate })}
+              </p>
+              <div className="mt-4">
                 <ValueRangeBar value={current.value.estimate} lo={current.value.lo} hi={current.value.hi} salary={current.salary.amount} market={current.market?.estimate ?? null} />
               </div>
             </>
@@ -215,42 +219,39 @@ export default function PlayerProfile() {
           )}
           {current.evidence.no_new_evidence && <Notice>{current.evidence.message} Last cutoff with evidence is before {date(current.observation_window.start)}.</Notice>}
           <Card
-            title={`${current.season} valuation as of ${date(current.as_of)}`}
+            title={`${current.season}: worth, pay and verdict as of ${date(current.as_of)}`}
             subtitle={`${current.observation_window.label}: ${current.evidence.games} games, ${num(current.evidence.minutes, 0)} minutes (${date(current.observation_window.start)} – ${date(current.observation_window.end)})`}
           >
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
               <Stat
-                label="Actual salary"
+                label="Paid"
                 value={current.salary.amount === null ? <span className="text-[18px] text-muted">Unavailable</span> : money(current.salary.amount)}
                 sub={current.salary.amount === null ? current.salary.reason : current.salary.basis_label}
-                tip="Observed compensation for the same season, as reported by the source."
+                tip="His salary for the same season, as reported by the source."
               />
               <Stat
-                label="Market estimate"
+                label={TYPICAL}
                 value={current.market ? money(current.market.estimate) : '—'}
-                sub={current.market ? `${pct(current.market.cap_share)} of cap · ${money(current.market.lo)} – ${money(current.market.hi)}` : 'No market model'}
-                tip={current.market?.definition}
+                sub={current.market ? `What players like him usually earn · ${likely(current.market.lo, current.market.hi)}` : 'Not available'}
+                tip={`${TYPICAL_TIP} ${current.market?.definition ?? ''}`}
               />
               <Stat
-                label="Model-est. surplus"
-                value={current.surplus.estimate === null ? <span className="text-[18px] text-muted">n/a</span> : <Delta value={current.surplus.estimate} format={(x) => money(x, { signed: true })} />}
-                sub={current.surplus.estimate === null ? current.surplus.reason : `range ${money(current.surplus.lo!, { signed: true })} to ${money(current.surplus.hi!, { signed: true })}`}
-                tip={current.surplus.definition ?? current.surplus.reason}
+                label="Verdict"
+                value={current.salary.amount === null ? <span className="text-[18px] text-muted">Needs a salary</span> : <Verdict className="text-[20px]" worth={current.value.estimate} against={current.salary.amount} basis="pay" />}
+                sub={current.surplus.estimate === null ? current.surplus.reason : current.surplus.lo! < 0 && current.surplus.hi! > 0 ? 'Close call: the likely range includes paid about right' : 'Clear even at the edges of the likely range'}
+                tip="Underpaid when his play was worth more than his salary, overpaid when less. Small gaps are called about right because the estimates are not that precise."
               />
               <Stat
-                label="Contribution"
+                label="Impact on the court"
                 value={`${num(current.contribution.estimate, 1, { signed: true })}`}
-                sub={`per 100 poss · range ${num(current.contribution.lo, 1, { signed: true })} to ${num(current.contribution.hi, 1, { signed: true })}`}
+                sub={`points per 100 possessions compared with an average player`}
                 tip={`${current.contribution.basis} ${current.contribution.interval_type}.`}
               />
             </div>
-            {current.surplus.estimate !== null && current.surplus.lo !== undefined && current.surplus.hi !== undefined && current.surplus.lo < 0 && current.surplus.hi > 0 && (
-              <p className="mt-3 text-[13px] text-muted">The surplus range spans zero: the evidence does not clearly separate this contract from the estimated value.</p>
-            )}
           </Card>
 
           <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
-            <Card title="Estimate over time" subtitle={hist.data?.note}>
+            <Card title="Worth over the season" subtitle={hist.data?.note}>
               {hist.isError && <ErrorState error={hist.error} onRetry={() => hist.refetch()} />}
               {hist.data && (hist.data.points.length ? <HistoryChart points={hist.data.points} highlightSeason={season} /> : <Empty title="No stored snapshots for this player" />)}
               {!hist.data && hist.isLoading && <Loading rows={4} />}
@@ -315,7 +316,7 @@ export default function PlayerProfile() {
                   {(current.latest_game.line.oreb ?? 0) + (current.latest_game.line.dreb ?? 0)} reb · {current.latest_game.line.ast} ast · {current.latest_game.line.tov} tov · {num(current.latest_game.line.plus_minus, 0, { signed: true })} +/-
                 </div>
                 <div className="text-[14px]">
-                  Effect on season-to-date annual value: <Delta value={current.latest_game.effect_on_value} format={(x) => money(x, { signed: true })} />{' '}
+                  Change in his worth from this game: <Delta value={current.latest_game.effect_on_value} format={(x) => money(x, { signed: true })} />{' '}
                   <span className="text-muted">
                     ({money(current.latest_game.season_to_date_estimate_before?.value)} → {money(current.latest_game.season_to_date_estimate_after?.value)})
                   </span>
@@ -325,10 +326,10 @@ export default function PlayerProfile() {
           )}
 
           <div className="grid gap-5 xl:grid-cols-2">
-            <Card title="Why this contribution estimate?" subtitle={`Player-specific model terms in ${current.contribution.units}`}>
+            <Card title="What drives his impact" subtitle={`Player-specific model terms in ${current.contribution.units}`}>
               {current.contribution.drivers ? <DriverBars drivers={current.contribution.drivers} format={(x) => num(x, 2)} /> : <Empty title="Attribution not available for this model type" />}
             </Card>
-            <Card title="Sensitivity of the dollar estimate" subtitle="One assumption changed at a time. The league pool is held fixed, except for replacement level and allocation shape, which are recomputed over the stored pool. The served value splits the budget linearly by points above replacement; the concave rows compress the top of the scale.">
+            <Card title="How the figure moves with other assumptions" subtitle="One assumption changed at a time. The league pool is held fixed, except for replacement level and allocation shape, which are recomputed over the stored pool. The served value splits the budget linearly by points above replacement; the concave rows compress the top of the scale.">
               <div className="table-wrap" tabIndex={0}>
                 <table className="data">
                   <thead>

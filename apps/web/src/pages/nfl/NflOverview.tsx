@@ -4,7 +4,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CartesianGrid, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartTip } from '../../components/charts'
 import { PlayerSearch } from '../../components/PlayerSearch'
-import { Card, Delta, Empty, ErrorState, InfoTip, Kpi, Loading, Notice, PageHeader } from '../../components/ui'
+import { Card, Empty, ErrorState, HowToRead, InfoTip, Kpi, Loading, Notice, PageHeader, Verdict } from '../../components/ui'
+import { WORTH, WORTH_TIP, likely, verdict } from '../../lib/words'
 import { apiGet } from '../../lib/api'
 import { AXIS_TICK } from '../../lib/chartStyle'
 import { money, num } from '../../lib/format'
@@ -27,13 +28,13 @@ function SurplusTable({ rows }: { rows: NflRow[] }) {
           <tr>
             <th scope="col">Player</th>
             <th scope="col" className="r">
-              Cap hit
+              Paid (cap hit)
             </th>
             <th scope="col" className="r">
-              Value
+              {WORTH}
             </th>
             <th scope="col" className="r">
-              Surplus
+              Verdict
             </th>
           </tr>
         </thead>
@@ -49,9 +50,12 @@ function SurplusTable({ rows }: { rows: NflRow[] }) {
                 </div>
               </td>
               <td className="r figure">{money(r.cap_number)}</td>
-              <td className="r figure">{money(r.value)}</td>
               <td className="r figure">
-                <Delta value={r.surplus} format={(x) => money(x, { signed: true })} />
+                {money(r.value)}
+                <div className="font-sans text-[11.5px] text-faint">{likely(r.value_lo, r.value_hi)}</div>
+              </td>
+              <td className="r text-[13px]">
+                <Verdict worth={r.value} against={r.cap_number} basis="pay" />
               </td>
             </tr>
           ))}
@@ -89,7 +93,7 @@ export default function NflOverview() {
       <PageHeader
         eyebrow={`NFL · ${d ? seasonLabel(d.season, d.latest_week, d.in_progress) : season}`}
         title="What NFL players are worth, next to their cap hit"
-        fact={d ? `${num(d.players, 0)} players this season · ${d.valued} valued from expected points added · cap ${money(d.salary_cap)} per team` : undefined}
+        fact={d ? `${num(d.players, 0)} players this season · ${d.valued} valued · salary cap ${money(d.salary_cap)} per team` : undefined}
         actions={
           <div>
             <label htmlFor={sid} className="label block">
@@ -111,22 +115,23 @@ export default function NflOverview() {
           </div>
         }
       >
-        Quarterbacks, running backs, receivers and tight ends are valued by the expected points they add over a replacement player, splitting what the league paid each position. Every player also gets a market estimate from the previous season&apos;s evidence.
+        Every play is scored by how much it moved his team toward points. That turns the season of each quarterback, running back, receiver and tight end into a dollar figure, set beside his cap hit, so you can see who is underpaid and who is overpaid.
       </PageHeader>
 
       {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {!d && q.isLoading && <Loading rows={6} />}
       {d && (
         <div className="space-y-6">
-          {d.in_progress && <Notice tone="info">The {d.season} season is in progress. Values use each player&apos;s rate so far at a full {d.season >= 2021 ? 17 : 16}-game pace.</Notice>}
+          <HowToRead payWord="cap hit" scope="each position" />
+          {d.in_progress && <Notice tone="info">The {d.season} season is still going. Worth is projected to a full {d.season >= 2021 ? 17 : 16}-game season from each player&apos;s play so far.</Notice>}
           <div className="enter-3 grid grid-cols-1 border-y border-border sm:grid-cols-2 xl:grid-cols-4">
-            <Kpi label="Paid to valued players" sub={`${d.valued_with_cap} QB, RB, WR and TE with a cap hit`}>
+            <Kpi label="Total pay being split" sub={`across ${d.valued_with_cap} QBs, RBs, WRs and TEs`}>
               {money(d.valued_budget)}
             </Kpi>
-            <Kpi label="Valued above cap hit" sub={`of ${d.valued_with_cap} valued players`}>
+            <Kpi label="Underpaid players" sub={`of ${d.valued_with_cap} valued players`}>
               {above.length} <span className="text-[14px] text-muted">players</span>
             </Kpi>
-            <Kpi label="Largest surplus" sub={d.favorable[0] ? <Delta value={d.favorable[0].surplus} format={(x) => money(x, { signed: true })} /> : undefined}>
+            <Kpi label="Most underpaid" sub={d.favorable[0] ? <Verdict worth={d.favorable[0].value} against={d.favorable[0].cap_number} basis="pay" /> : undefined}>
               {d.favorable[0] ? (
                 <Link className="link" to={`/nfl/players/${d.favorable[0].id}`}>
                   {d.favorable[0].name}
@@ -135,7 +140,7 @@ export default function NflOverview() {
                 '—'
               )}
             </Kpi>
-            <Kpi label="Largest shortfall" sub={d.unfavorable[0] ? <Delta value={d.unfavorable[0].surplus} format={(x) => money(x, { signed: true })} /> : undefined}>
+            <Kpi label="Most overpaid" sub={d.unfavorable[0] ? <Verdict worth={d.unfavorable[0].value} against={d.unfavorable[0].cap_number} basis="pay" /> : undefined}>
               {d.unfavorable[0] ? (
                 <Link className="link" to={`/nfl/players/${d.unfavorable[0].id}`}>
                   {d.unfavorable[0].name}
@@ -150,22 +155,22 @@ export default function NflOverview() {
             <Card
               title={
                 <span className="flex items-center gap-1">
-                  Cap hit vs estimated value
-                  <InfoTip text="Each dot is a quarterback, running back, receiver or tight end with a cap hit. The value splits what the league paid the position by expected points added above a replacement player, so a dot above the dashed line earned more than its share." />
+                  Who is underpaid, who is overpaid
+                  <InfoTip text={WORTH_TIP} />
                 </span>
               }
-              subtitle="Above the dashed line, a player is valued above his cap hit. Click a dot to open the player."
+              subtitle="Each dot is a player. Above the dashed line he was worth more than his cap hit; below it, less. Click a dot to open the player."
             >
               {d.scatter.length === 0 ? (
                 <Empty title="No valued players with a cap hit this season" />
               ) : (
                 <>
-                  <div className="h-[400px] w-full" role="img" aria-label={`Scatter plot of ${d.scatter.length} players: cap hit on the horizontal axis, estimated value on the vertical axis.`}>
+                  <div className="h-[400px] w-full" role="img" aria-label={`Scatter plot of ${d.scatter.length} players: cap hit on the horizontal axis, worth on the vertical axis.`}>
                     <ResponsiveContainer width="100%" height="100%">
                       <ScatterChart margin={{ top: 8, right: 16, bottom: 28, left: 8 }}>
                         <CartesianGrid stroke="var(--chart-grid)" />
-                        <XAxis type="number" dataKey="cap_number" name="Cap hit" domain={[0, maxAxis]} tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: 'var(--border-strong)' }} label={{ value: 'Cap hit', position: 'insideBottom', offset: -18, fill: 'var(--muted)', fontSize: 12 }} />
-                        <YAxis type="number" dataKey="value" name="Estimated value" domain={[0, maxAxis]} tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={false} width={64} />
+                        <XAxis type="number" dataKey="cap_number" name="Cap hit" domain={[0, maxAxis]} tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: 'var(--border-strong)' }} label={{ value: 'Paid (cap hit)', position: 'insideBottom', offset: -18, fill: 'var(--muted)', fontSize: 12 }} />
+                        <YAxis type="number" dataKey="value" name={WORTH} domain={[0, maxAxis]} tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={false} width={64} />
                         <ReferenceLine segment={[{ x: 0, y: 0 }, { x: maxAxis, y: maxAxis }]} stroke="var(--border-strong)" strokeDasharray="5 4" ifOverflow="hidden" />
                         <Tooltip
                           cursor={{ strokeDasharray: '3 3', stroke: 'var(--border-strong)' }}
@@ -177,32 +182,32 @@ export default function NflOverview() {
                                 <div className="font-semibold">
                                   {r.name} <span className="font-normal text-muted">{r.position} · {r.team}</span>
                                 </div>
-                                <div className="tnum">Cap hit {money(r.cap_number)}</div>
+                                <div className="tnum">Paid {money(r.cap_number)}</div>
                                 <div className="tnum">
-                                  Value {money(r.value)} ({money(r.value_lo)}–{money(r.value_hi)})
+                                  {WORTH} {money(r.value)} <span className="text-muted">({likely(r.value_lo, r.value_hi)})</span>
                                 </div>
-                                <div className="tnum">Surplus {money(r.surplus, { signed: true })}</div>
+                                <div className="font-medium">{verdict(r.value, r.cap_number, 'pay')?.text}</div>
                               </ChartTip>
                             )
                           }}
                         />
-                        <Scatter name="At or below" data={below} fill="var(--chart-2)" fillOpacity={0.45} onClick={open} cursor="pointer" isAnimationActive={false} />
-                        <Scatter name="Valued above" data={above} fill="var(--chart-1)" fillOpacity={0.75} onClick={open} cursor="pointer" isAnimationActive={false} />
+                        <Scatter name="Worth less" data={below} fill="var(--chart-2)" fillOpacity={0.45} onClick={open} cursor="pointer" isAnimationActive={false} />
+                        <Scatter name="Worth more" data={above} fill="var(--chart-1)" fillOpacity={0.75} onClick={open} cursor="pointer" isAnimationActive={false} />
                       </ScatterChart>
                     </ResponsiveContainer>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-muted">
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-chart-1" aria-hidden /> Valued above cap hit ({above.length})
+                      <span className="h-2.5 w-2.5 rounded-full bg-chart-1" aria-hidden /> Worth more than his cap hit ({above.length})
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-chart-2/60" aria-hidden /> At or below ({below.length})
+                      <span className="h-2.5 w-2.5 rounded-full bg-chart-2/60" aria-hidden /> Worth the same or less ({below.length})
                     </span>
                   </div>
                 </>
               )}
             </Card>
-            <Card title="Valued positions this season" subtitle="Each position's pool shares what its players were paid, split by expected points added above a replacement player.">
+            <Card title="Pay by position" subtitle="Each position's total pay is shared among its players by how much each one added on the field.">
               <div className="table-wrap" tabIndex={0}>
                 <table className="data">
                   <thead>
@@ -215,7 +220,7 @@ export default function NflOverview() {
                         Paid
                       </th>
                       <th scope="col" className="r">
-                        <span title="Expected points added per play: pool average and the backups' pooled rate that sets replacement level">EPA/play avg · repl.</span>
+                        <span title="Expected points added per play: the position's average, then the level of a typical backup">Points added per play: avg · backup</span>
                       </th>
                     </tr>
                   </thead>
@@ -234,16 +239,16 @@ export default function NflOverview() {
                 </table>
               </div>
               <p className="mt-3 text-[12.5px] text-muted">
-                Linemen, linebackers and defensive backs have no value from expected points: public play-by-play does not credit them individually. They keep a market estimate. <Link className="link" to="/nfl/models">How the NFL model works</Link>
+                Linemen, linebackers and defensive backs aren&apos;t valued: public play-by-play doesn&apos;t credit them play by play. Their pages still show typical pay. <Link className="link" to="/nfl/models">How the NFL model works</Link>
               </p>
             </Card>
           </div>
 
           <div className="grid gap-6 xl:grid-cols-2">
-            <Card title="Largest surpluses" subtitle="Estimated value minus cap hit">
+            <Card title="Most underpaid" subtitle="Worth far more than his cap hit. Players on rookie contracts often top this list, because rookie pay is set by the league's wage scale.">
               <SurplusTable rows={d.favorable} />
             </Card>
-            <Card title="Largest shortfalls" subtitle="Cap hit above estimated value">
+            <Card title="Most overpaid" subtitle="His cap hit was more than his play was worth. That doesn't make him a bad player: stars on big deals and players who missed games often land here.">
               <SurplusTable rows={d.unfavorable} />
             </Card>
           </div>

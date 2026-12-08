@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Info, Loader2, Minus, RefreshCw } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { ApiError } from '../lib/api'
+import { type Basis, TYPICAL, WORTH, verdict } from '../lib/words'
 
 export function Card({ title, subtitle, actions, children, className }: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -215,5 +216,44 @@ export function Initials({ name, size = 44 }: { name: string; size?: number }) {
     <div aria-hidden className="flex shrink-0 items-center justify-center rounded-full bg-surface-2 font-semibold text-muted" style={{ width: size, height: size, fontSize: size * 0.36 }}>
       {init}
     </div>
+  )
+}
+
+/** A comparison of worth and pay, said in words: "Underpaid by $7.0M". Icon plus text, so color is never the only cue. */
+export function Verdict({ worth, against, basis, short, className }: { worth: number | null | undefined; against: number | null | undefined; basis: Basis; short?: boolean; className?: string }) {
+  const v = verdict(worth, against, basis)
+  if (!v) return <span className="text-muted">—</span>
+  const Icon = v.tone === 'pos' ? ArrowUpRight : v.tone === 'neg' ? ArrowDownRight : Minus
+  return (
+    <span className={clsx('inline-flex items-center gap-1 whitespace-nowrap font-medium', v.tone === 'pos' && 'text-pos', v.tone === 'neg' && 'text-neg', v.tone === 'neutral' && 'text-muted', className)}>
+      <Icon size={14} aria-hidden />
+      {short ? v.short : v.text}
+    </span>
+  )
+}
+
+/** Three plain sentences above a league overview: what worth, pay and the verdict mean. */
+export function HowToRead({ payWord, typicalOnly, scope }: { payWord: string; typicalOnly?: boolean; scope: string }) {
+  const items = [
+    { term: WORTH, body: `What his play was worth this season. We take what teams actually spent on ${scope} and split it by how much each player helped his team.` },
+    typicalOnly
+      ? { term: TYPICAL, body: `This season's ${payWord}s are not published yet, so each player is compared with what players like him usually earn.` }
+      : { term: `Paid`, body: `His real ${payWord} for the same season.` },
+    {
+      term: 'The verdict',
+      body: typicalOnly
+        ? 'Worth more than typical pay means his play outran his price tag. Small gaps are called about typical: the estimates are not that precise.'
+        : `Underpaid means he was worth more than his ${payWord}, overpaid means less. Small gaps are called about right: the estimates are not that precise.`,
+    },
+  ]
+  return (
+    <section aria-label="How to read these numbers" className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
+      {items.map((it) => (
+        <div key={it.term} className="bg-surface px-4 py-3.5">
+          <div className="text-[13px] font-semibold">{it.term}</div>
+          <p className="mt-1 text-[13px] leading-snug text-muted">{it.body}</p>
+        </div>
+      ))}
+    </section>
   )
 }

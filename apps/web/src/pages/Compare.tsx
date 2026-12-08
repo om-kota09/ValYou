@@ -4,9 +4,10 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ErrorBar, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useMeta } from '../lib/meta'
 import { PlayerSearch } from '../components/PlayerSearch'
-import { Card, Delta, ErrorState, Loading, Notice, PageHeader, Segmented } from '../components/ui'
+import { Card, ErrorState, Loading, Notice, PageHeader, Segmented, Verdict } from '../components/ui'
 import { apiGet, type PlayersResponse, type Valuation } from '../lib/api'
 import { date, money, num, pct, WINDOW_LABELS } from '../lib/format'
+import { TYPICAL, WORTH, likely } from '../lib/words'
 
 interface CompareResponse {
   as_of: string
@@ -60,15 +61,15 @@ export default function Compare() {
     market: p.valuation.market?.estimate ?? null,
   }))
   const rows: [string, (v: Valuation) => React.ReactNode][] = [
-    ['Team games / pace', (v) => `${v.assumptions.team_games} · ${num(v.assumptions.pace, 1)}`],
-    ['Games · minutes in window', (v) => `${v.evidence.games} · ${num(v.evidence.minutes, 0)}`],
+    [WORTH, (v) => <>{money(v.value.estimate)} <span className="text-muted">({likely(v.value.lo, v.value.hi)})</span></>],
+    ['Paid', (v) => (v.salary.amount === null ? <span className="text-muted">not known</span> : money(v.salary.amount))],
+    ['Verdict', (v) => (v.salary.amount === null ? <Verdict worth={v.value.estimate} against={v.market?.estimate} basis="typical" /> : <Verdict worth={v.value.estimate} against={v.salary.amount} basis="pay" />)],
+    [TYPICAL, (v) => (v.market ? money(v.market.estimate) : '—')],
+    ['Impact (points per 100 possessions vs average)', (v) => num(v.contribution.estimate, 1, { signed: true })],
+    ['Games · minutes counted', (v) => `${v.evidence.games} · ${num(v.evidence.minutes, 0)}`],
     ['Expected minutes per game', (v) => num(v.value.expected_mpg, 1)],
     ['Expected availability', (v) => pct(v.value.expected_availability, 0)],
-    ['Contribution /100 poss', (v) => `${num(v.contribution.estimate, 1, { signed: true })} (${num(v.contribution.lo, 1, { signed: true })} to ${num(v.contribution.hi, 1, { signed: true })})`],
-    ['Actual salary', (v) => (v.salary.amount === null ? <span className="text-muted">unavailable</span> : money(v.salary.amount))],
-    ['Est. annual value', (v) => `${money(v.value.estimate)} (${money(v.value.lo)}–${money(v.value.hi)})`],
-    ['Market estimate', (v) => (v.market ? `${money(v.market.estimate)} (${pct(v.market.cap_share)} of cap)` : '—')],
-    ['Model-est. surplus', (v) => (v.surplus.estimate === null ? <span className="text-muted">n/a</span> : <Delta value={v.surplus.estimate} format={(x) => money(x, { signed: true })} />)],
+    ['Team games / pace', (v) => `${v.assumptions.team_games} · ${num(v.assumptions.pace, 1)}`],
     ['Blended pts /100', (v) => num(v.evidence.blended.pts_100, 1)],
     ['Blended TS%', (v) => pct(v.evidence.blended.ts_pct)],
     ['Blended ast /100', (v) => num(v.evidence.blended.ast_100, 1)],
@@ -160,8 +161,8 @@ export default function Compare() {
           ))}
           {!q.data.aligned_model_versions && <Notice>Players were valued with different model versions.</Notice>}
           {oks.length > 0 && (
-            <Card title={`Value, salary and market estimate · ${season} as of ${date(q.data.as_of)}`} subtitle="Error bars show each player's 80% value range.">
-              <div className="h-[300px] w-full" role="img" aria-label="Grouped bars comparing estimated value, salary and market estimate for each player.">
+            <Card title={`Worth, pay and typical pay · ${season} as of ${date(q.data.as_of)}`} subtitle="The thin line on each worth bar shows its likely range.">
+              <div className="h-[300px] w-full" role="img" aria-label="Grouped bars comparing worth, salary and typical pay for each player.">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chart} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
                     <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
@@ -169,11 +170,11 @@ export default function Compare() {
                     <YAxis tickFormatter={(v) => money(v)} tick={{ fill: 'var(--muted)', fontSize: 12 }} width={62} />
                     <Tooltip formatter={(v) => money(Number(v))} labelFormatter={(_, p) => (p?.[0]?.payload as { full?: string })?.full ?? ''} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="value" name="Est. value" fill="var(--chart-1)" isAnimationActive={false}>
+                    <Bar dataKey="value" name="Worth" fill="var(--chart-1)" isAnimationActive={false}>
                       <ErrorBar dataKey="err" stroke="var(--text)" width={6} />
                     </Bar>
-                    <Bar dataKey="salary" name="Actual salary" fill="var(--chart-3)" isAnimationActive={false} />
-                    <Bar dataKey="market" name="Market est." fill="var(--chart-2)" isAnimationActive={false} />
+                    <Bar dataKey="salary" name="Paid" fill="var(--chart-3)" isAnimationActive={false} />
+                    <Bar dataKey="market" name="Typical pay" fill="var(--chart-2)" isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

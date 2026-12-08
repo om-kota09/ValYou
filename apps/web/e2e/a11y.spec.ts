@@ -39,7 +39,7 @@ test('no serious accessibility violations on a player profile', async ({ page, r
   const r = await request.get('/api/v1/players?page_size=1')
   const id = (await r.json()).items[0].player_id
   await page.goto(`/nba/players/${id}`)
-  await expect(page.getByText(/Est. annual value/i).first()).toBeVisible()
+  await expect(page.getByText(/Worth this season/i).first()).toBeVisible()
   expect(await seriousViolations(page)).toEqual([])
 })
 

@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useId } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Card, Delta, Empty, ErrorState, Loading, PageHeader } from '../../components/ui'
+import { Card, Empty, ErrorState, Loading, PageHeader, Verdict } from '../../components/ui'
 import { apiGet } from '../../lib/api'
 import { money, num, pct } from '../../lib/format'
 import { useNflMeta, type NflRow } from '../../lib/nfl'
@@ -64,7 +64,7 @@ export default function NflPlayers() {
   return (
     <div>
       <PageHeader eyebrow="NFL · Players" title="Every NFL player with a snap, a stat or a cap hit">
-        Value and surplus apply to quarterbacks, running backs, receivers and tight ends. Every position has a market estimate and a cap hit. Filters live in the URL.
+        Quarterbacks, running backs, receivers and tight ends get a worth and a verdict. Every player shows his cap hit and what players like him usually earn.
       </PageHeader>
       <div className="mb-5 flex flex-wrap items-end gap-3">
         <div>
@@ -98,7 +98,7 @@ export default function NflPlayers() {
           <input id={ids.q} className="input mt-1 w-full" placeholder="Filter by name" defaultValue={name} onChange={(e) => set({ q: e.target.value })} />
         </div>
       </div>
-      <Card title={`${num(total, 0)} players`} subtitle={`${season} regular season. Value and surplus use expected points added; players at other positions sort by market estimate.`}>
+      <Card title={`${num(total, 0)} players`} subtitle={`${season} regular season. Players at positions we can't value sort by typical pay.`}>
         {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
         {!q.data && q.isLoading && <Loading rows={10} />}
         {q.data && q.data.items.length === 0 && <Empty title="No players match these filters" />}
@@ -112,9 +112,9 @@ export default function NflPlayers() {
                   {head('games', 'Games')}
                   {head('snap_share', 'Snap share')}
                   {head('cap_number', 'Cap hit')}
-                  {head('value', 'Value')}
-                  {head('market_estimate', 'Market est.')}
-                  {head('surplus', 'Surplus')}
+                  {head('value', 'Worth')}
+                  {head('market_estimate', 'Typical pay')}
+                  {head('surplus', 'Verdict')}
                 </tr>
               </thead>
               <tbody>
@@ -147,8 +147,8 @@ export default function NflPlayers() {
                       )}
                     </td>
                     <td className="r figure">{money(r.market_estimate)}</td>
-                    <td className="r figure">
-                      <Delta value={r.surplus} format={(x) => money(x, { signed: true })} />
+                    <td className="r text-[13px]">
+                      <Verdict short worth={r.value} against={r.cap_number} basis="pay" />
                     </td>
                   </tr>
                 ))}

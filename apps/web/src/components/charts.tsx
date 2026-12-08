@@ -15,12 +15,12 @@ export function ChartTip({ children }: { children: ReactNode }) {
  * band, the estimate as a tick, salary and market estimate as markers. Reads at a glance whether
  * the salary sits inside the plausible range.
  */
-export function ValueRangeBar({ value, lo, hi, salary, market, salaryLabel = 'Reported salary' }: { value: number; lo: number; hi: number; salary: number | null; market: number | null; salaryLabel?: string }) {
+export function ValueRangeBar({ value, lo, hi, salary, market, salaryLabel = 'Paid' }: { value: number; lo: number; hi: number; salary: number | null; market: number | null; salaryLabel?: string }) {
   const top = Math.max(hi, salary ?? 0, market ?? 0, 1) * 1.08
   const at = (x: number) => `${Math.max(0, Math.min(100, (x / top) * 100))}%`
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * top)
   return (
-    <figure className="m-0" aria-label={`Estimated value ${money(value)}, 80% range ${money(lo)} to ${money(hi)}${salary !== null ? `; ${salaryLabel.toLowerCase()} ${money(salary)}` : ''}${market !== null ? `; market estimate ${money(market)}` : ''}.`}>
+    <figure className="m-0" aria-label={`Worth ${money(value)}, likely ${money(lo)} to ${money(hi)}${salary !== null ? `; ${salaryLabel.toLowerCase()} ${money(salary)}` : ''}${market !== null ? `; typical pay ${money(market)}` : ''}.`}>
       <div className="relative h-16">
         <div className="absolute inset-x-0 top-7 h-px bg-border-strong" aria-hidden />
         <div className="grow-x absolute top-4 h-6 rounded-[3px] bg-chart-1/20 ring-1 ring-inset ring-chart-1/40" style={{ left: at(lo), width: `calc(${at(hi)} - ${at(lo)})` }} aria-hidden />
@@ -39,7 +39,7 @@ export function ValueRangeBar({ value, lo, hi, salary, market, salaryLabel = 'Re
       </div>
       <figcaption className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-4 rounded-[2px] bg-chart-1/25 ring-1 ring-inset ring-chart-1/50" aria-hidden /> Estimated value, 80% range
+          <span className="h-3 w-4 rounded-[2px] bg-chart-1/25 ring-1 ring-inset ring-chart-1/50" aria-hidden /> Worth (likely range)
         </span>
         {salary !== null && (
           <span className="inline-flex items-center gap-1.5">
@@ -48,7 +48,7 @@ export function ValueRangeBar({ value, lo, hi, salary, market, salaryLabel = 'Re
         )}
         {market !== null && (
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-3 border-l-2 border-dashed border-chart-2" aria-hidden /> Market estimate
+            <span className="h-3 border-l-2 border-dashed border-chart-2" aria-hidden /> Typical pay for players like him
           </span>
         )}
       </figcaption>
@@ -67,7 +67,7 @@ export function HistoryChart({ points, highlightSeason }: { points: HistoryPoint
     prev = p.season_id
   }
   return (
-    <div className="h-[320px] w-full" role="img" aria-label={`Estimated annual value over ${points.length} stored snapshots with 80% range, reported salary and market estimate.`}>
+    <div className="h-[320px] w-full" role="img" aria-label={`Worth over ${points.length} updates with its likely range, salary and typical pay.`}>
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
           <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
@@ -83,10 +83,10 @@ export function HistoryChart({ points, highlightSeason }: { points: HistoryPoint
                     {date(r.as_of)} · {r.season_id} {r.team}
                   </div>
                   <div className="tnum">
-                    Value {money(r.value)} ({money(r.value_lo)}–{money(r.value_hi)})
+                    Worth {money(r.value)} <span className="text-muted">(likely {money(r.value_lo)} to {money(r.value_hi)})</span>
                   </div>
-                  <div className="tnum">Salary {money(r.salary)}</div>
-                  <div className="tnum">Market est. {money(r.market_estimate)}</div>
+                  <div className="tnum">Paid {money(r.salary)}</div>
+                  <div className="tnum">Typical pay {money(r.market_estimate)}</div>
                   <div className="tnum text-muted">
                     {r.games} games, {num(r.minutes, 0)} min season to date
                   </div>
@@ -96,10 +96,10 @@ export function HistoryChart({ points, highlightSeason }: { points: HistoryPoint
             }}
           />
           <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} iconType="plainline" />
-          <Area dataKey="band" name="80% range" stroke="none" fill="var(--chart-1)" fillOpacity={0.14} isAnimationActive={false} connectNulls={false} />
-          <Line dataKey="value" name="Estimated value" stroke="var(--chart-1)" strokeWidth={2} dot={{ r: 1.8, strokeWidth: 0, fill: 'var(--chart-1)' }} isAnimationActive={false} connectNulls={false} />
-          <Line dataKey="salary" name="Reported salary" stroke="var(--chart-3)" strokeWidth={2} type="stepAfter" dot={false} isAnimationActive={false} connectNulls={false} />
-          <Line dataKey="market_estimate" name="Market estimate" stroke="var(--chart-2)" strokeDasharray="4 3" dot={false} isAnimationActive={false} connectNulls={false} />
+          <Area dataKey="band" name="Likely range" stroke="none" fill="var(--chart-1)" fillOpacity={0.14} isAnimationActive={false} connectNulls={false} />
+          <Line dataKey="value" name="Worth" stroke="var(--chart-1)" strokeWidth={2} dot={{ r: 1.8, strokeWidth: 0, fill: 'var(--chart-1)' }} isAnimationActive={false} connectNulls={false} />
+          <Line dataKey="salary" name="Salary" stroke="var(--chart-3)" strokeWidth={2} type="stepAfter" dot={false} isAnimationActive={false} connectNulls={false} />
+          <Line dataKey="market_estimate" name="Typical pay" stroke="var(--chart-2)" strokeDasharray="4 3" dot={false} isAnimationActive={false} connectNulls={false} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>

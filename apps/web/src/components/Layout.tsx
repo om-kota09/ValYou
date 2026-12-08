@@ -125,18 +125,18 @@ export function Layout({ children }: { children: ReactNode }) {
             </Link>
             <LeagueSwitch current={league} />
           </div>
-          {items.length > 0 && <div className="hidden lg:flex">{links(false)}</div>}
+          {items.length > 0 && <div className="hidden xl:flex">{links(false)}</div>}
           <div className="ml-auto flex items-center gap-2">
-            {league && <div className="hidden w-64 md:block">{search(true)}</div>}
+            {league && <div className="hidden w-64 md:block xl:w-48 2xl:w-64">{search(true)}</div>}
             {themeButton}
-            {league && <button onClick={() => setOpen((o) => !o)} className="btn h-9 w-9 px-0 lg:hidden" aria-expanded={open} aria-controls="mobile-nav" aria-label="Menu">
+            {league && <button onClick={() => setOpen((o) => !o)} className="btn h-9 w-9 px-0 xl:hidden" aria-expanded={open} aria-controls="mobile-nav" aria-label="Menu">
               {open ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}
             </button>}
           </div>
         </div>
       </header>
       {open && league && (
-        <div id="mobile-nav" className="fixed inset-x-0 bottom-0 top-14 z-20 overflow-y-auto border-t border-border bg-bg lg:hidden">
+        <div id="mobile-nav" className="fixed inset-x-0 bottom-0 top-14 z-20 overflow-y-auto border-t border-border bg-bg xl:hidden">
           <div className="page space-y-4 py-4">
             <div className="md:hidden">
               {search(false)}

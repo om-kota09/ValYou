@@ -7,9 +7,10 @@ import { PlayerSearch } from '../components/PlayerSearch'
 import { SeasonPicker } from '../components/SeasonPicker'
 import { ChartTip } from '../components/charts'
 import { AXIS_TICK } from '../lib/chartStyle'
-import { Badge, Card, Delta, Empty, ErrorState, InfoTip, Kpi, Loading, Notice, PageHeader } from '../components/ui'
+import { Badge, Card, Delta, Empty, ErrorState, HowToRead, InfoTip, Kpi, Loading, Notice, PageHeader, Verdict } from '../components/ui'
 import { apiGet } from '../lib/api'
 import { date, money } from '../lib/format'
+import { TYPICAL, TYPICAL_TIP, WORTH, WORTH_TIP, likely, verdict } from '../lib/words'
 
 interface Row {
   player_id: number
@@ -48,8 +49,6 @@ interface OverviewData {
 
 function ContractTable({ rows, caption, basis }: { rows: Row[]; caption: string; basis: 'salary' | 'market_estimate' }) {
   const bySalary = basis === 'salary'
-  const gapOf = (r: Row) => (bySalary ? r.surplus : r.value_vs_market) ?? 0
-  const scale = Math.max(...rows.map((r) => Math.abs(gapOf(r))), 1)
   return (
     <div className="table-wrap" tabIndex={0}>
       <table className="data">
@@ -61,13 +60,13 @@ function ContractTable({ rows, caption, basis }: { rows: Row[]; caption: string;
             </th>
             <th scope="col">Player</th>
             <th scope="col" className="r">
-              {bySalary ? 'Salary' : 'Market est.'}
+              {bySalary ? 'Paid' : TYPICAL}
             </th>
             <th scope="col" className="r">
-              Est. value
+              {WORTH}
             </th>
             <th scope="col" className="r">
-              {bySalary ? 'Surplus' : 'Value − market'}
+              Verdict
             </th>
           </tr>
         </thead>
@@ -82,8 +81,8 @@ function ContractTable({ rows, caption, basis }: { rows: Row[]; caption: string;
                 <div className="flex items-center gap-1.5 text-[12px] text-muted">
                   {r.team}
                   {r.salary_quality_flag && (
-                    <Badge tone="warn" title="Salary equals the prior season's amount in the source; possible copy error">
-                      check salary
+                    <Badge tone="warn" title="The source lists the same salary as last season, which may be a copying error">
+                      salary may be wrong
                     </Badge>
                   )}
                 </div>
@@ -91,17 +90,10 @@ function ContractTable({ rows, caption, basis }: { rows: Row[]; caption: string;
               <td className="r font-mono text-[13px]">{money(bySalary ? r.salary : r.market_estimate)}</td>
               <td className="r font-mono text-[13px]">
                 {money(r.value)}
-                <div className="text-[11.5px] text-faint">
-                  {money(r.value_lo)}–{money(r.value_hi)}
-                </div>
+                <div className="font-sans text-[11.5px] text-faint">{likely(r.value_lo, r.value_hi)}</div>
               </td>
-              <td className="r">
-                <div className="flex items-center justify-end gap-2">
-                  <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-surface-2 sm:block" aria-hidden>
-                    <span className={`block h-full rounded-full ${gapOf(r) >= 0 ? 'bg-pos' : 'ml-auto bg-neg'}`} style={{ width: `${(Math.abs(gapOf(r)) / scale) * 100}%` }} />
-                  </span>
-                  <Delta className="font-mono text-[13px]" value={bySalary ? r.surplus : r.value_vs_market} format={(v) => money(v, { signed: true })} />
-                </div>
+              <td className="r text-[13px]">
+                <Verdict worth={r.value} against={bySalary ? r.salary : r.market_estimate} basis={bySalary ? 'pay' : 'typical'} />
               </td>
             </tr>
           ))}
@@ -138,7 +130,7 @@ export default function Overview() {
   const d = q.data
   const bySalary = d?.comparison_basis !== 'market_estimate'
   const xKey = bySalary ? 'salary' : 'market_estimate'
-  const xLabel = bySalary ? 'Reported salary' : 'Market estimate (model)'
+  const xLabel = bySalary ? 'Paid (salary)' : `${TYPICAL} for players like him`
   const maxAxis = d ? Math.max(...d.scatter.map((r) => Math.max((bySalary ? r.salary : r.market_estimate) ?? 0, r.value)), 1) : 1
   const open = (p: unknown) => {
     const r = (p as { payload?: Row }).payload ?? (p as Row)
@@ -160,7 +152,7 @@ export default function Overview() {
             <PlayerSearch onSelect={(h) => nav(`/nba/players/${h.id}`)} placeholder="Search any player since 2010-11…" />
           </div>
         }
-        fact={d ? `Snapshot ${date(d.snapshot_as_of)} · ${d.pool_size} players in the league pool · ${d.with_salary} of the ${d.eligible} with ${d.min_games}+ games have a reported salary${q.isFetching ? ' · updating…' : ''}` : undefined}
+        fact={d ? `Updated ${date(d.snapshot_as_of)} · ${d.with_salary} of the ${d.eligible} players with ${d.min_games}+ games have a known salary${q.isFetching ? ' · updating…' : ''}` : undefined}
         actions={
           <>
             <SeasonPicker meta={meta.data} season={season} asOf={asOf} onChange={(s, a) => set({ season: s, as_of: a })} />
@@ -179,23 +171,24 @@ export default function Overview() {
           </>
         }
       >
-        Each player&apos;s on-court contribution is priced in dollars for the season and set against
-        their salary and a market model&apos;s estimate, with an 80% range on every figure.
+        Every player&apos;s season on the court is turned into a dollar figure, then set beside what he
+        was actually paid. That shows who is underpaid, who is overpaid and by roughly how much.
       </PageHeader>
       {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {!d && q.isLoading && <Loading rows={8} />}
       {d && (
         <div className="space-y-8">
+          <HowToRead payWord="salary" scope="NBA players" typicalOnly={!bySalary} />
           {!d.salary_available && <Notice>{d.salary_note}</Notice>}
           <div className="grid grid-cols-1 border-y border-border sm:grid-cols-2 xl:grid-cols-4">
-            <Kpi label="League budget" sub={d.budget ? `${d.budget.basis.replace(/_/g, ' ')} · ${d.budget.pool_size} players` : undefined}>
+            <Kpi label="Total pay being split" sub={d.budget ? `across ${d.budget.pool_size} players` : undefined}>
               <span className="figure">{d.budget ? money(d.budget.budget) : '—'}</span>
             </Kpi>
-            <Kpi label={bySalary ? 'Valued above salary' : 'Valued above market'} sub={`of ${compared.length} players with ${minGames}+ games`}>
+            <Kpi label={bySalary ? 'Underpaid players' : 'Worth more than typical'} sub={`of ${compared.length} players with ${minGames}+ games`}>
               <span className="figure">{above.length}</span>
               <span className="text-[14px] text-muted"> players</span>
             </Kpi>
-            <Kpi label={bySalary ? 'Largest surplus' : 'Furthest above market'} sub={best ? <Delta value={gap(best)} format={(v) => money(v, { signed: true })} /> : undefined}>
+            <Kpi label={bySalary ? 'Most underpaid' : 'Furthest above typical'} sub={best ? <Verdict worth={best.value} against={bySalary ? best.salary : best.market_estimate} basis={bySalary ? 'pay' : 'typical'} /> : undefined}>
               {best ? (
                 <Link to={`/nba/players/${best.player_id}`} className="link">
                   {best.name}
@@ -204,7 +197,7 @@ export default function Overview() {
                 '—'
               )}
             </Kpi>
-            <Kpi label={bySalary ? 'Largest shortfall' : 'Furthest below market'} sub={worst ? <Delta value={gap(worst)} format={(v) => money(v, { signed: true })} /> : undefined}>
+            <Kpi label={bySalary ? 'Most overpaid' : 'Furthest below typical'} sub={worst ? <Verdict worth={worst.value} against={bySalary ? worst.salary : worst.market_estimate} basis={bySalary ? 'pay' : 'typical'} /> : undefined}>
               {worst ? (
                 <Link to={`/nba/players/${worst.player_id}`} className="link">
                   {worst.name}
@@ -218,17 +211,11 @@ export default function Overview() {
             <Card
               title={
                 <span className="flex items-center gap-1">
-                  {bySalary ? 'Salary vs estimated annual value' : 'Market estimate vs estimated annual value'}
-                  <InfoTip
-                    text={
-                      bySalary
-                        ? 'Each dot is a player. Points above the dashed equality line have an estimated value above reported salary. Estimates carry wide uncertainty (see ranges in the tables).'
-                        : 'Each dot is a player. The horizontal axis is the market model’s estimate of what that profile is usually paid, not a reported salary. Points above the dashed line have an estimated value above that market price.'
-                    }
-                  />
+                  {bySalary ? 'Who is underpaid, who is overpaid' : 'Worth against typical pay'}
+                  <InfoTip text={bySalary ? WORTH_TIP : TYPICAL_TIP} />
                 </span>
               }
-              subtitle={bySalary ? 'Above the dashed line, a player is valued above their salary. Click a dot to open the player.' : 'No reported salaries this season. Above the dashed line, a player is valued above the market estimate.'}
+              subtitle={bySalary ? 'Each dot is a player. Above the dashed line he was worth more than he was paid; below it, less. Click a dot to open the player.' : 'Each dot is a player. Above the dashed line he was worth more than players like him usually earn.'}
             >
               {compared.length === 0 ? (
                 <Empty title="No players to compare">No players with a salary or market estimate meet the filter.</Empty>
@@ -239,7 +226,7 @@ export default function Overview() {
                       <ScatterChart margin={{ top: 8, right: 16, bottom: 28, left: 8 }}>
                         <CartesianGrid stroke="var(--chart-grid)" />
                         <XAxis type="number" dataKey={xKey} name={xLabel} domain={[0, maxAxis]} tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: 'var(--border-strong)' }} label={{ value: xLabel, position: 'insideBottom', offset: -18, fill: 'var(--muted)', fontSize: 12 }} />
-                        <YAxis type="number" dataKey="value" name="Estimated value" domain={[0, maxAxis]} tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={false} width={64} />
+                        <YAxis type="number" dataKey="value" name={WORTH} domain={[0, maxAxis]} tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={false} width={64} />
                         <ReferenceLine segment={[{ x: 0, y: 0 }, { x: maxAxis, y: maxAxis }]} stroke="var(--border-strong)" strokeDasharray="5 4" ifOverflow="hidden" />
                         <Tooltip
                           cursor={{ strokeDasharray: '3 3', stroke: 'var(--border-strong)' }}
@@ -251,32 +238,32 @@ export default function Overview() {
                                 <div className="font-semibold">
                                   {r.name} <span className="font-normal text-muted">{r.team}</span>
                                 </div>
-                                <div className="tnum">{bySalary ? `Salary ${money(r.salary)}` : `Market estimate ${money(r.market_estimate)}`}</div>
+                                <div className="tnum">{bySalary ? `Paid ${money(r.salary)}` : `${TYPICAL} ${money(r.market_estimate)}`}</div>
                                 <div className="tnum">
-                                  Value {money(r.value)} ({money(r.value_lo)}–{money(r.value_hi)})
+                                  {WORTH} {money(r.value)} <span className="text-muted">({likely(r.value_lo, r.value_hi)})</span>
                                 </div>
-                                <div className="tnum">{bySalary ? `Surplus ${money(r.surplus, { signed: true })}` : `Value − market ${money(r.value_vs_market, { signed: true })}`}</div>
+                                <div className="font-medium">{verdict(r.value, bySalary ? r.salary : r.market_estimate, bySalary ? 'pay' : 'typical')?.text}</div>
                               </ChartTip>
                             )
                           }}
                         />
-                        <Scatter name="Valued below" data={below} fill="var(--chart-2)" fillOpacity={0.45} onClick={open} cursor="pointer" isAnimationActive={false} />
-                        <Scatter name="Valued above" data={above} fill="var(--chart-1)" fillOpacity={0.75} onClick={open} cursor="pointer" isAnimationActive={false} />
+                        <Scatter name="Worth less" data={below} fill="var(--chart-2)" fillOpacity={0.45} onClick={open} cursor="pointer" isAnimationActive={false} />
+                        <Scatter name="Worth more" data={above} fill="var(--chart-1)" fillOpacity={0.75} onClick={open} cursor="pointer" isAnimationActive={false} />
                       </ScatterChart>
                     </ResponsiveContainer>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-muted">
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-chart-1" aria-hidden /> Valued above {bySalary ? 'salary' : 'market estimate'} ({above.length})
+                      <span className="h-2.5 w-2.5 rounded-full bg-chart-1" aria-hidden /> Worth more than {bySalary ? 'he was paid' : 'typical pay'} ({above.length})
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-chart-2/60" aria-hidden /> At or below ({below.length})
+                      <span className="h-2.5 w-2.5 rounded-full bg-chart-2/60" aria-hidden /> Worth the same or less ({below.length})
                     </span>
                   </div>
                 </>
               )}
             </Card>
-            <Card title="Recent estimate changes" subtitle={d.previous_snapshot ? `From ${date(d.previous_snapshot)} to ${date(d.snapshot_as_of)}, stored point-in-time snapshots` : undefined}>
+            <Card title="Biggest changes in worth" subtitle={d.previous_snapshot ? `Since the update on ${date(d.previous_snapshot)}, as new games came in` : undefined}>
               {d.recent_changes.length === 0 ? (
                 <Empty title="No earlier snapshot this season">Changes appear once the season has two stored snapshots before this date.</Empty>
               ) : (
@@ -286,7 +273,7 @@ export default function Overview() {
                       <tr>
                         <th scope="col">Player</th>
                         <th scope="col" className="r">
-                          Value now
+                          Worth now
                         </th>
                         <th scope="col" className="r">
                           Change
@@ -322,30 +309,33 @@ export default function Overview() {
           {d.favorable.length > 0 &&
             (bySalary ? (
               <div className="grid gap-6 xl:grid-cols-2">
-                <Card title="Most favorable contracts" subtitle="Estimated value minus salary for the same season. Rookie-scale deals appear here by design; that is a favorable contract, not proof of market error.">
-                  <ContractTable rows={d.favorable} caption="Most favorable contracts" basis="salary" />
+                <Card title="Most underpaid" subtitle="Worth far more than his salary. Young players on rookie contracts often top this list, because league rules cap what they can be paid.">
+                  <ContractTable rows={d.favorable} caption="Most underpaid players" basis="salary" />
                 </Card>
-                <Card title="Least favorable contracts" subtitle="A negative surplus does not mean a poor player; stars on large deals can land here.">
-                  <ContractTable rows={d.unfavorable} caption="Least favorable contracts" basis="salary" />
+                <Card title="Most overpaid" subtitle="Paid more than his play was worth this season. That doesn't make him a bad player: stars on big contracts often land here.">
+                  <ContractTable rows={d.unfavorable} caption="Most overpaid players" basis="salary" />
                 </Card>
               </div>
             ) : (
               <div className="grid gap-6 xl:grid-cols-2">
-                <Card title="Valued most above the market estimate" subtitle="Estimated value minus what the market model says this profile usually earns. Not a surplus: actual salaries are not available for this season.">
-                  <ContractTable rows={d.favorable} caption="Valued most above the market estimate" basis="market_estimate" />
+                <Card title="Worth most above typical pay" subtitle="Worth far more than players like him usually earn. Salaries for this season aren't known yet.">
+                  <ContractTable rows={d.favorable} caption="Worth most above typical pay" basis="market_estimate" />
                 </Card>
-                <Card title="Valued most below the market estimate" subtitle="Veterans and stars often land here: the market model prices reputation and role that the value estimate does not.">
-                  <ContractTable rows={d.unfavorable} caption="Valued most below the market estimate" basis="market_estimate" />
+                <Card title="Worth most below typical pay" subtitle="Veterans and stars often land here: their pay reflects reputation and role, which this season's play alone doesn't capture.">
+                  <ContractTable rows={d.unfavorable} caption="Worth most below typical pay" basis="market_estimate" />
                 </Card>
               </div>
             ))}
           {d.budget && (
-            <p className="max-w-[90ch] text-[12.5px] leading-relaxed text-muted">
-              Dollar mapping: {money(d.budget.budget)} budget ({d.budget.basis.replace(/_/g, ' ')}), {money(d.budget.baseline)} baseline per pool player, replacement level {d.budget.replacement_level} per 100 possessions, {d.budget.pool_size}-player pool. {d.note}{' '}
-              <Link to="/nba/models" className="link text-text">
-                Method and assumptions
-              </Link>
-            </p>
+            <details className="max-w-[90ch] text-[12.5px] leading-relaxed text-muted">
+              <summary className="cursor-pointer text-text">Technical details</summary>
+              <p className="mt-2">
+                Dollar mapping: {money(d.budget.budget)} budget ({d.budget.basis.replace(/_/g, ' ')}), {money(d.budget.baseline)} baseline per pool player, replacement level {d.budget.replacement_level} per 100 possessions, {d.budget.pool_size}-player pool. {d.note}{' '}
+                <Link to="/nba/models" className="link text-text">
+                  Method and assumptions
+                </Link>
+              </p>
+            </details>
           )}
         </div>
       )}
