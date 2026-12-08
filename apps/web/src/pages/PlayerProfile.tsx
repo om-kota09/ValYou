@@ -85,10 +85,10 @@ export default function PlayerProfile() {
               </div>
             )}
             <div className="enter-3 mt-4 flex flex-wrap gap-2">
-              <Link className="btn" to={`/compare?ids=${pid}&season=${season}`}>
+              <Link className="btn" to={`/nba/compare?ids=${pid}&season=${season}`}>
                 <GitCompare size={15} aria-hidden /> Compare
               </Link>
-              <Link className="btn" to={`/scenario?player=${pid}&season=${season}`}>
+              <Link className="btn" to={`/nba/scenario?player=${pid}&season=${season}`}>
                 <FlaskConical size={15} aria-hidden /> Scenario
               </Link>
             </div>
@@ -389,7 +389,7 @@ export default function PlayerProfile() {
                       {current.comparables.items.map((c) => (
                         <tr key={`${c.player_id}-${c.season}`}>
                           <td>
-                            <Link className="font-medium hover:underline" to={`/players/${c.player_id}?season=${c.season}`}>
+                            <Link className="font-medium hover:underline" to={`/nba/players/${c.player_id}?season=${c.season}`}>
                               {c.name}
                             </Link>
                             <div className="text-[12px] text-muted">{c.season}</div>

@@ -5,8 +5,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ValYou design tokens.
-   Warm paper ground and ink text; one accent, hardwood orange, which is also the colour of
-   "estimated value" in every chart. Gains and losses are green and crimson and always carry a
+   Warm paper ground and ink text; one accent, cobalt, which is also the colour of
+   "estimated value" in every chart, with ochre for what a player is paid (a blue/orange pair
+   stays distinct for colour-blind readers). Gains and losses are green and crimson and always carry a
    sign or an arrow, so colour is never the only cue. */
 :root {
   --bg: #f6f5f1;
@@ -17,9 +18,9 @@
   --text: #16181d;
   --muted: #5f636b;
   --faint: #6b6e75;
-  --accent: #b4390a;
-  --accent-strong: #ea580c;
-  --accent-soft: #fdeadf;
+  --accent: #2348c4;
+  --accent-strong: #3b63e6;
+  --accent-soft: #e5ebfc;
   --pos: #166534;
   --pos-soft: #e3f4e8;
   --neg: #be123c;
@@ -28,9 +29,9 @@
   --warn-soft: #fbf0d4;
   --nav: #16181d;
   --nav-text: #5f636b;
-  --chart-1: #ea580c;
+  --chart-1: #3b63e6;
   --chart-2: #64748b;
-  --chart-3: #1f4f8f;
+  --chart-3: #a85a06;
   --chart-grid: #e8e5de;
   --shadow-pop: 0 1px 2px rgb(22 24 29 / 0.06), 0 8px 24px rgb(22 24 29 / 0.1);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -46,9 +47,9 @@
   --text: #ecebe7;
   --muted: #a1a3a9;
   --faint: #8b8e95;
-  --accent: #fb923c;
-  --accent-strong: #fdba74;
-  --accent-soft: #3a2113;
+  --accent: #8ea8ff;
+  --accent-strong: #b5c6ff;
+  --accent-soft: #18213d;
   --pos: #4ade80;
   --pos-soft: #12291b;
   --neg: #fb7185;
@@ -57,9 +58,9 @@
   --warn-soft: #33270c;
   --nav: #ecebe7;
   --nav-text: #a1a3a9;
-  --chart-1: #fb923c;
+  --chart-1: #8ea8ff;
   --chart-2: #94a3b8;
-  --chart-3: #7cb3ff;
+  --chart-3: #f2b04e;
   --chart-grid: #26282d;
   --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.45);
 }

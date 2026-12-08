@@ -157,7 +157,7 @@ export default function Players() {
                         <span className="mr-2 inline-block align-middle">
                           <Avatar name={r.name} url={r.photo_url} size={26} />
                         </span>
-                        <Link to={`/players/${r.player_id}?season=${d.season}`} className="font-medium hover:underline">
+                        <Link to={`/nba/players/${r.player_id}?season=${d.season}`} className="font-medium hover:underline">
                           {r.name}
                         </Link>{' '}
                         <span className="text-[12px] text-muted">

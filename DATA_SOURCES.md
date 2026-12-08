@@ -41,6 +41,29 @@ Salary caps per team are the league-announced figures (2013: $123.0M to 2026: $3
 carry-over. The stats file lists a lineman only in games where he records a stat, so games played
 is the larger of the stats count and the games with at least one snap.
 
+## MLB sources
+
+Fetched by `valyou mlb-build` (the fetcher allows `www.retrosheet.org` for this). Seasons 2011 to the
+latest one Retrosheet has published (2010 is read too, for the market model's lagged features). A
+season whose files are not published yet falls back to the previous season.
+
+| Source key | What | Coverage used | Rights / terms |
+|---|---|---|---|
+| `retrosheet_csvs` | Retrosheet's per-season CSV files: every play with base-out state before and after, box-score batting and pitching, and games by position ([downloads](https://www.retrosheet.org/downloads/othercsvs.html)) | Regular seasons 2010 to 2025 | Free to use with the notice below, which the MLB Models page also shows. |
+| `chadwick_register` | Chadwick Bureau register: Retrosheet, MLBAM and Baseball-Reference ids, names and birth dates ([register](https://github.com/chadwickbureau/register)) | Every player in the Retrosheet files | ODC-By 1.0, Chadwick Baseball Bureau. |
+| `mlb_salaries` | MLB player salaries by season and team, compiled from Spotrac ([Kaggle](https://www.kaggle.com/datasets/christophertreasure/mlb-player-salaries-2011-2024)) | 2011 to 2024 | No licence stated: downloaded at build time with a Kaggle token, never committed or redistributed. |
+
+> The information used here was obtained free of charge from and is copyrighted by Retrosheet.
+> Interested parties may contact Retrosheet at www.retrosheet.org.
+
+The salary file names players without accents and sometimes drops an accented letter outright
+("Acu?a"). Rows are matched by exact normalized name within the season, then name and team, then the
+most similar name on that team (at least 0.85, and only when one name clearly wins). 95.8% of
+13,895 rows match. The largest unmatched salaries belong to players who missed the whole season
+(Justin Verlander in 2021, Stephen Strasburg in 2023 and 2024), who have no plate appearances or
+batters faced to attach them to. The MLB Stats API is not used: its terms allow only individual,
+non-commercial, non-bulk use.
+
 ## Units and conventions
 
 - Box-score minutes are `MM:SS` strings, parsed to decimal minutes. Team totals report game

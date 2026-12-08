@@ -21,7 +21,7 @@ from valyou.config import get_settings
 
 log = logging.getLogger(__name__)
 
-ALLOWED_HOSTS = {"raw.githubusercontent.com"}
+ALLOWED_HOSTS = {"raw.githubusercontent.com", "www.retrosheet.org"}
 # nflverse publishes its files as GitHub release assets: github.com answers with a redirect to
 # GitHub's release-asset storage. Only that one repository's releases, and only that storage, are allowed.
 GITHUB_RELEASE_PREFIX = "/nflverse/nflverse-data/releases/download/"

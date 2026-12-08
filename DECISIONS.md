@@ -186,5 +186,41 @@ a guess at a market. In-season values are scaled to a full-season pace. The mark
 LightGBM quantile model of cap share from the previous season's snaps and stats, position group,
 age and draft slot, tested on the last two complete seasons and then refit on all of them.
 
-**D21. Name and brand:** "ValYou" in text, lowercase "valyou" wordmark (teal "you"), descriptor "NBA
-player valuation", navigation Overview / Players / Compare / Scenario Lab / Models & Data.
+**D36. MLB is a third league, valued from run expectancy.** MLB pages live under `/mlb` with their
+own tables (`mlb_players`, `mlb_player_seasons`, `mlb_valuations`, `mlb_market`, `mlb_builds`) and
+their own build, `valyou mlb-build`. Play-by-play comes from Retrosheet's per-season CSV files and ids
+from the Chadwick register. The MLB Stats API was ruled out: its terms allow only individual,
+non-commercial, non-bulk use. Each plate appearance is worth its RE24: runs scored plus the change in
+run expectancy, using a 24-state table built from that season's own plays. Half-innings that end
+before three outs are left out of the table. The batter gets the RE24 and the pitcher its negative,
+so pitching value includes the fielders behind him; there is no fielding or baserunning credit.
+Runs per plate appearance (per batter faced for pitchers) is shrunk toward the pool mean, with k
+fitted from odd against even plate appearances for hitters, starters and relievers. 2020 is left
+out of the fit. Pools: hitters by main fielding position (C, 1B, 2B, 3B, SS, OF, DH; at least 100
+PA) and pitchers by role (SP when at least half his games were starts; at least 150 or 80 batters
+faced). Replacement is the pooled rate of the players beyond each pool's starter count (30 per
+infield spot, 90 OF, 150 SP, 240 RP; 15 DH before the universal DH in 2022, 30 after). Each pool's
+budget is what its players were paid, counting a salary only for the job a player mainly did. Like
+D35, every player in a pool gets the 10th-percentile salary and the rest is split by positive runs
+above replacement. A two-way player gets one value per job and the API adds them up. Salaries come
+from a Spotrac-derived Kaggle file (2011-2024, no stated licence, downloaded at build time and never
+committed); 95.8% of its rows match a Retrosheet player-season. The largest misses are players who
+missed the whole season. Seasons after the salary file keep the last season's budget per player and
+floor, and are compared with the market estimate instead of a salary. The market estimate is a
+LightGBM quantile model of payroll share from the previous two seasons, age, years since debut and
+position group. Tested on 2023-2024 after training on 2012-2022, its mean error is $1.98M against
+$4.36M for the group average, but only 66% of test salaries fall inside its 80% range. The pages
+show that number and do not claim 80%.
+
+**D37. The app is league-neutral, and the NBA moved to `/nba`.** With three leagues, an NBA home
+page at `/` and a basketball-coloured brand made the product read as an NBA site. `/` is now a home
+page with one card per league and its live coverage. The NBA pages moved to `/nba/...`, and the old
+paths (`/players`, `/players/:id`, `/compare`, `/scenario`, `/offseason`, `/models`) redirect so
+shared links keep working. The API paths did not change. The accent moved from orange to cobalt
+(#2348c4 light, #8ea8ff dark), with ochre for pay in the charts. The wordmark and favicon got a
+rising-line mark, and the page title and meta description name all three leagues.
+
+**D21. Name and brand:** "ValYou" in text, lowercase "valyou" wordmark beside a small rising-line
+mark in the cobalt accent, descriptor "Player valuation for the NBA, NFL and MLB". Each league has
+its own navigation; the NBA's is Overview / Players / Off-season / Compare / Scenario Lab / Models &
+Data. (Until D37 the wordmark had a teal "you" and the descriptor was "NBA player valuation".)

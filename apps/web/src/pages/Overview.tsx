@@ -76,7 +76,7 @@ function ContractTable({ rows, caption, basis }: { rows: Row[]; caption: string;
             <tr key={r.player_id}>
               <td className="r font-mono text-[12px] text-faint">{i + 1}</td>
               <td>
-                <Link className="link font-medium" to={`/players/${r.player_id}`}>
+                <Link className="link font-medium" to={`/nba/players/${r.player_id}`}>
                   {r.name}
                 </Link>
                 <div className="flex items-center gap-1.5 text-[12px] text-muted">
@@ -142,7 +142,7 @@ export default function Overview() {
   const maxAxis = d ? Math.max(...d.scatter.map((r) => Math.max((bySalary ? r.salary : r.market_estimate) ?? 0, r.value)), 1) : 1
   const open = (p: unknown) => {
     const r = (p as { payload?: Row }).payload ?? (p as Row)
-    if (r?.player_id) nav(`/players/${r.player_id}`)
+    if (r?.player_id) nav(`/nba/players/${r.player_id}`)
   }
   const compared = d ? d.scatter.filter((r) => (bySalary ? r.salary : r.market_estimate) !== null) : []
   const gap = (r: Row) => (bySalary ? r.surplus : r.value_vs_market) ?? 0
@@ -157,7 +157,7 @@ export default function Overview() {
         title="What NBA players are worth, next to what they are paid"
         below={
           <div className="max-w-md">
-            <PlayerSearch onSelect={(h) => nav(`/players/${h.id}`)} placeholder="Search any player since 2010-11…" />
+            <PlayerSearch onSelect={(h) => nav(`/nba/players/${h.id}`)} placeholder="Search any player since 2010-11…" />
           </div>
         }
         fact={d ? `Snapshot ${date(d.snapshot_as_of)} · ${d.pool_size} players in the league pool · ${d.with_salary} of the ${d.eligible} with ${d.min_games}+ games have a reported salary${q.isFetching ? ' · updating…' : ''}` : undefined}
@@ -197,7 +197,7 @@ export default function Overview() {
             </Kpi>
             <Kpi label={bySalary ? 'Largest surplus' : 'Furthest above market'} sub={best ? <Delta value={gap(best)} format={(v) => money(v, { signed: true })} /> : undefined}>
               {best ? (
-                <Link to={`/players/${best.player_id}`} className="link">
+                <Link to={`/nba/players/${best.player_id}`} className="link">
                   {best.name}
                 </Link>
               ) : (
@@ -206,7 +206,7 @@ export default function Overview() {
             </Kpi>
             <Kpi label={bySalary ? 'Largest shortfall' : 'Furthest below market'} sub={worst ? <Delta value={gap(worst)} format={(v) => money(v, { signed: true })} /> : undefined}>
               {worst ? (
-                <Link to={`/players/${worst.player_id}`} className="link">
+                <Link to={`/nba/players/${worst.player_id}`} className="link">
                   {worst.name}
                 </Link>
               ) : (
@@ -297,7 +297,7 @@ export default function Overview() {
                       {d.recent_changes.map((r) => (
                         <tr key={r.player_id}>
                           <td>
-                            <Link className="link font-medium" to={`/players/${r.player_id}`}>
+                            <Link className="link font-medium" to={`/nba/players/${r.player_id}`}>
                               {r.name}
                             </Link>
                             <div className="text-[12px] text-muted">
@@ -342,7 +342,7 @@ export default function Overview() {
           {d.budget && (
             <p className="max-w-[90ch] text-[12.5px] leading-relaxed text-muted">
               Dollar mapping: {money(d.budget.budget)} budget ({d.budget.basis.replace(/_/g, ' ')}), {money(d.budget.baseline)} baseline per pool player, replacement level {d.budget.replacement_level} per 100 possessions, {d.budget.pool_size}-player pool. {d.note}{' '}
-              <Link to="/models" className="link text-text">
+              <Link to="/nba/models" className="link text-text">
                 Method and assumptions
               </Link>
             </p>

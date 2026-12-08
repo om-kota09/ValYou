@@ -1,9 +1,10 @@
 # ValYou
 
-ValYou puts a dollar figure on what an NBA player's on-court play is worth over a season, and sets it
-next to what the player was actually paid and what the market usually pays a player with that profile. It's
-for anyone who wants to argue about contracts with numbers: which deals were bargains, which were
-overpays, and how sure the model is about each call.
+ValYou puts a dollar figure on what a player's play is worth over a season, and sets it next to
+what the player was actually paid and what the market usually pays a player with that profile. It
+covers the NBA, the NFL and MLB. It's for anyone who wants to argue about contracts with numbers:
+which deals were bargains, which were overpays, and how sure the model is about each call. The NBA
+side is the deepest; the NFL and MLB each have a separate, simpler model.
 
 Live: https://valyou-1027048341798.us-central1.run.app
 
@@ -36,9 +37,12 @@ Every number is computed as of a cutoff date, using only games played up to then
   the player's value and the team's point margin, with teammates' minutes adjusted to make room.
 - Off-season: trades, signings and other moves for the upcoming season, pulled from Wikipedia.
 - Models & Data: model metrics, backtests, interval coverage and data-quality issues.
+- Home (`/`): one card per league with its coverage. The NBA pages above live under `/nba`.
 - NFL (switch leagues in the header): every player since 2013 with his cap hit and a market
   estimate, and a value for quarterbacks, running backs, receivers and tight ends. See
   [NFL](#nfl) below.
+- MLB: every player since 2011 with his salary and a market estimate, and a value for hitters
+  and pitchers. See [MLB](#mlb) below.
 
 ## How it works
 
@@ -108,6 +112,28 @@ nflverse's play data and OverTheCap's cap numbers for 2013 to the current week.
 Play data is CC BY 4.0 from nflverse; OverTheCap's contract file has no stated licence, so it is
 downloaded at build time and never committed. See DECISIONS.md D35 and DATA_SOURCES.md.
 
+## MLB
+
+The MLB side (`backend/src/valyou/mlb`, `valyou mlb-build`) reads Retrosheet's play-by-play for 2011
+to 2025, the Chadwick register for player ids, and a Spotrac-derived salary file for 2011 to 2024.
+
+- Value: run expectancy (RE24) per plate appearance from that season's own plays, credited to the
+  batter and, negated, to the pitcher. It is shrunk toward the pool mean by an amount fitted from
+  odd against even plate appearances, minus a replacement level set by the players beyond each
+  position's or role's starters. Each pool's real salary spending is then split by runs above
+  replacement, with an 80% range. Two-way players are valued for each job.
+- Market estimate: a LightGBM quantile model of payroll share from the previous two seasons, age,
+  years since debut and position group. Tested on 2023-2024 after training on 2012-2022, its mean
+  error is $1.98M against $4.36M for the group average. Its 80% range is too narrow: only 66% of
+  test salaries fall inside it.
+- 2025 has no salaries yet, so its values use 2024's budgets and are compared with the market
+  estimate.
+
+The information used here was obtained free of charge from and is copyrighted by Retrosheet.
+Interested parties may contact Retrosheet at www.retrosheet.org. The salary file has no stated
+licence, so it is downloaded at build time with a Kaggle token and never committed. See
+DECISIONS.md D36 and DATA_SOURCES.md.
+
 ## Stack
 
 - Backend: Python 3.11, FastAPI, SQLAlchemy and Alembic, scikit-learn, LightGBM, optional PyTorch.
@@ -148,7 +174,8 @@ make web          # app on http://localhost:5173
 ```
 
 For the NFL pages, run `cd backend && uv run valyou nfl-build` after bootstrap (a few minutes;
-it downloads about 45 nflverse files).
+it downloads about 45 nflverse files). For MLB, run `uv run valyou mlb-build` with
+`VALYOU_KAGGLE_API_TOKEN` set (several minutes; it downloads 16 Retrosheet season files and the salary file).
 
 To try it offline, `make demo` builds a fictional league in about two minutes; then run
 `make demo-api`, `make demo-worker` and `make web`.
@@ -182,3 +209,7 @@ payroll is split linearly by PAR; the app also shows a concave split as a sensit
 For the NFL, EPA does not measure blocking, coverage or pass rush, so linemen, defenders and
 specialists have no value, and a receiver's EPA still carries his quarterback's and scheme's
 influence. Cap hits include signing-bonus proration, so they are not cash paid that year.
+
+For MLB, RE24 gives a pitcher his fielders' work and gives no one credit for defence or baserunning
+outside plate appearances, so a catcher's or shortstop's defensive worth is missing from his value.
+Salaries are one figure per season with no deferrals, and the market model's ranges are too narrow.

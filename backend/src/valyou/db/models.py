@@ -564,3 +564,89 @@ class NflBuild(Base):
     latest_week: Mapped[int | None] = mapped_column(Integer)
     sources: Mapped[list] = mapped_column(JSON, default=list)
     metrics: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class MlbPlayer(Base):
+    __tablename__ = "mlb_players"
+    retro_id: Mapped[str] = mapped_column(String(16), primary_key=True)  # Retrosheet id
+    mlbam_id: Mapped[int | None] = mapped_column(Integer)
+    bbref_id: Mapped[str | None] = mapped_column(String(16))
+    name: Mapped[str] = mapped_column(String(128), index=True)
+    position: Mapped[str | None] = mapped_column(String(4))  # latest main fielding position
+    role: Mapped[str | None] = mapped_column(String(4))  # latest pitching role, SP or RP
+    birth_date: Mapped[date | None] = mapped_column(Date)
+    debut_season: Mapped[int | None] = mapped_column(Integer)
+    latest_team: Mapped[str | None] = mapped_column(String(8))
+
+
+class MlbPlayerSeason(Base):
+    """Regular-season totals for one player and season, with run value and reported salary."""
+
+    __tablename__ = "mlb_player_seasons"
+    __table_args__ = (UniqueConstraint("retro_id", "season", name="uq_mlb_player_season"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    retro_id: Mapped[str] = mapped_column(ForeignKey("mlb_players.retro_id"), index=True)
+    season: Mapped[int] = mapped_column(Integer, index=True)
+    team: Mapped[str | None] = mapped_column(String(8))  # the team he played most games for
+    teams: Mapped[list] = mapped_column(JSON, default=list)
+    position: Mapped[str | None] = mapped_column(String(4))
+    role: Mapped[str | None] = mapped_column(String(4))
+    games: Mapped[int] = mapped_column(Integer, default=0)
+    pa: Mapped[float] = mapped_column(Float, default=0.0)  # plate appearances credited
+    bf: Mapped[float] = mapped_column(Float, default=0.0)  # batters faced credited
+    runs_bat: Mapped[float] = mapped_column(Float, default=0.0)  # RE24 as a hitter
+    runs_pit: Mapped[float] = mapped_column(Float, default=0.0)  # RE24 prevented as a pitcher
+    salary: Mapped[float | None] = mapped_column(Float)  # dollars
+    games_by_position: Mapped[dict] = mapped_column(JSON, default=dict)
+    stats: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class MlbValuation(Base):
+    """Value for one job (a fielding position or a pitching role) in one season."""
+
+    __tablename__ = "mlb_valuations"
+    __table_args__ = (
+        UniqueConstraint("build_id", "retro_id", "season", "valued_as", name="uq_mlb_valuation"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    build_id: Mapped[int] = mapped_column(ForeignKey("mlb_builds.id"), index=True)
+    retro_id: Mapped[str] = mapped_column(ForeignKey("mlb_players.retro_id"), index=True)
+    season: Mapped[int] = mapped_column(Integer, index=True)
+    valued_as: Mapped[str] = mapped_column(String(4))
+    opportunities: Mapped[float] = mapped_column(Float)
+    runs_per_pa: Mapped[float | None] = mapped_column(Float)
+    shrunk_runs_per_pa: Mapped[float | None] = mapped_column(Float)
+    rar: Mapped[float | None] = mapped_column(Float)  # runs above replacement
+    rar_lo: Mapped[float | None] = mapped_column(Float)
+    rar_hi: Mapped[float | None] = mapped_column(Float)
+    value: Mapped[float | None] = mapped_column(Float)
+    value_lo: Mapped[float | None] = mapped_column(Float)
+    value_hi: Mapped[float | None] = mapped_column(Float)
+
+
+class MlbMarket(Base):
+    """Market estimate of a player's pay for one season."""
+
+    __tablename__ = "mlb_market"
+    __table_args__ = (UniqueConstraint("build_id", "retro_id", "season", name="uq_mlb_market"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    build_id: Mapped[int] = mapped_column(ForeignKey("mlb_builds.id"), index=True)
+    retro_id: Mapped[str] = mapped_column(ForeignKey("mlb_players.retro_id"), index=True)
+    season: Mapped[int] = mapped_column(Integer, index=True)
+    market_group: Mapped[str | None] = mapped_column(String(4))
+    market_estimate: Mapped[float | None] = mapped_column(Float)
+    market_lo: Mapped[float | None] = mapped_column(Float)
+    market_hi: Mapped[float | None] = mapped_column(Float)
+
+
+class MlbBuild(Base):
+    """One MLB build: data version, fitted rules and model evaluation. The latest row is served."""
+
+    __tablename__ = "mlb_builds"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    data_version: Mapped[str] = mapped_column(String(32))
+    latest_season: Mapped[int] = mapped_column(Integer)
+    last_salary_season: Mapped[int | None] = mapped_column(Integer)
+    sources: Mapped[list] = mapped_column(JSON, default=list)
+    metrics: Mapped[dict] = mapped_column(JSON, default=dict)

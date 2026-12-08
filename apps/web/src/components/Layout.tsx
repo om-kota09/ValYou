@@ -4,35 +4,22 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { date } from '../lib/format'
 import { useMeta } from '../lib/meta'
+import { LEAGUES, leagueOf, type LeagueKey } from '../lib/leagues'
+import { useMlbMeta } from '../lib/mlb'
 import { useNflMeta } from '../lib/nfl'
 import { PlayerSearch } from './PlayerSearch'
 
-const NAV = [
-  { to: '/', label: 'Overview', end: true },
-  { to: '/players', label: 'Players' },
-  { to: '/offseason', label: 'Off-season' },
-  { to: '/compare', label: 'Compare' },
-  { to: '/scenario', label: 'Scenario Lab' },
-  { to: '/models', label: 'Models & Data' },
-]
-
-const NFL_NAV = [
-  { to: '/nfl', label: 'Overview', end: true },
-  { to: '/nfl/players', label: 'Players' },
-  { to: '/nfl/models', label: 'Models & Data' },
-]
-
-function LeagueSwitch({ league }: { league: 'nba' | 'nfl' }) {
+function LeagueSwitch({ current }: { current: LeagueKey | null }) {
   return (
     <div role="group" aria-label="League" className="flex items-center rounded-md border border-border p-0.5 text-[12.5px] font-medium">
-      {(['nba', 'nfl'] as const).map((l) => (
+      {LEAGUES.map((l) => (
         <Link
-          key={l}
-          to={l === 'nba' ? '/' : '/nfl'}
-          aria-current={league === l ? 'page' : undefined}
-          className={clsx('rounded-[5px] px-2.5 py-1 transition-colors duration-150', league === l ? 'bg-text text-bg' : 'text-muted hover:text-text')}
+          key={l.key}
+          to={l.base}
+          aria-current={current === l.key ? 'page' : undefined}
+          className={clsx('rounded-[5px] px-2 py-1 transition-colors duration-150 sm:px-2.5', current === l.key ? 'bg-text text-bg' : 'text-muted hover:text-text')}
         >
-          {l.toUpperCase()}
+          {l.label}
         </Link>
       ))}
     </div>
@@ -62,8 +49,8 @@ export function Wordmark() {
   return (
     <span className="flex items-center gap-2">
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden className="shrink-0">
-        <circle cx="10" cy="10" r="9" fill="var(--accent)" />
-        <path d="M1.5 10h17M10 1v18M3.6 3.9c2.6 2.2 2.6 10 0 12.2M16.4 3.9c-2.6 2.2-2.6 10 0 12.2" stroke="var(--bg)" strokeWidth="1.2" fill="none" />
+        <rect width="20" height="20" rx="5" fill="var(--accent)" />
+        <path d="M5 13.5l3.2-3.6 2.6 2.4L15 7" stroke="var(--bg)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
       </svg>
       <span className="text-[18px] font-semibold tracking-[-0.03em] text-text">valyou</span>
     </span>
@@ -76,9 +63,11 @@ export function Layout({ children }: { children: ReactNode }) {
   const loc = useLocation()
   const nav = useNavigate()
   const meta = useMeta()
-  const league: 'nba' | 'nfl' = loc.pathname === '/nfl' || loc.pathname.startsWith('/nfl/') ? 'nfl' : 'nba'
+  const lg = leagueOf(loc.pathname)
+  const league = lg?.key ?? null
   const nflMeta = useNflMeta()
-  const items = league === 'nfl' ? NFL_NAV : NAV
+  const mlbMeta = useMlbMeta()
+  const items = lg?.nav ?? []
   // Close the mobile menu on navigation (adjusting state during render).
   const [path, setPath] = useState(loc.pathname)
   if (path !== loc.pathname) {
@@ -113,11 +102,11 @@ export function Layout({ children }: { children: ReactNode }) {
     </nav>
   )
   const search = (compact: boolean) =>
-    league === 'nfl' ? (
-      <PlayerSearch key="nfl" league="nfl" onSelect={(h) => nav(`/nfl/players/${h.id}`)} placeholder="Find an NFL player" compact={compact} />
-    ) : (
-      <PlayerSearch key="nba" onSelect={(h) => nav(`/players/${h.id}`)} placeholder="Find a player" compact={compact} />
-    )
+    league === 'nfl' || league === 'mlb' ? (
+      <PlayerSearch key={league} league={league} onSelect={(h) => nav(`/${league}/players/${h.id}`)} placeholder={`Find an ${league.toUpperCase()} player`} compact={compact} />
+    ) : league === 'nba' ? (
+      <PlayerSearch key="nba" onSelect={(h) => nav(`/nba/players/${h.id}`)} placeholder="Find an NBA player" compact={compact} />
+    ) : null
   const themeButton = (
     <button onClick={toggle} className="btn h-9 w-9 border-transparent px-0 hover:border-border" aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
       {theme === 'dark' ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}
@@ -134,21 +123,19 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/" className="flex items-center" aria-label="ValYou home">
               <Wordmark />
             </Link>
-            <LeagueSwitch league={league} />
+            <LeagueSwitch current={league} />
           </div>
-          <div className="hidden lg:flex">{links(false)}</div>
+          {items.length > 0 && <div className="hidden lg:flex">{links(false)}</div>}
           <div className="ml-auto flex items-center gap-2">
-            <div className="hidden w-64 md:block">
-              {search(true)}
-            </div>
+            {league && <div className="hidden w-64 md:block">{search(true)}</div>}
             {themeButton}
-            <button onClick={() => setOpen((o) => !o)} className="btn h-9 w-9 px-0 lg:hidden" aria-expanded={open} aria-controls="mobile-nav" aria-label="Menu">
+            {league && <button onClick={() => setOpen((o) => !o)} className="btn h-9 w-9 px-0 lg:hidden" aria-expanded={open} aria-controls="mobile-nav" aria-label="Menu">
               {open ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}
-            </button>
+            </button>}
           </div>
         </div>
       </header>
-      {open && (
+      {open && league && (
         <div id="mobile-nav" className="fixed inset-x-0 bottom-0 top-14 z-20 overflow-y-auto border-t border-border bg-bg lg:hidden">
           <div className="page space-y-4 py-4">
             <div className="md:hidden">
@@ -184,6 +171,20 @@ export function Layout({ children }: { children: ReactNode }) {
                 </span>
               </>
             )}
+            {league === 'mlb' && mlbMeta.data?.available && (
+              <>
+                <span className="inline-flex items-center gap-1.5 font-medium text-text">
+                  <span className="h-1.5 w-1.5 rounded-full bg-pos" aria-hidden />
+                  MLB data
+                </span>
+                <span>Seasons through {mlbMeta.data.latest_season}</span>
+                <span>Salaries through {mlbMeta.data.last_salary_season}</span>
+                <span>Built {date(mlbMeta.data.built_at)}</span>
+                <span className="font-mono text-[11.5px]" title="Hash of every source file in this build">
+                  data {mlbMeta.data.data_version}
+                </span>
+              </>
+            )}
             {league === 'nba' && m && (
               <>
                 <span className="inline-flex items-center gap-1.5 font-medium text-text">
@@ -202,12 +203,10 @@ export function Layout({ children }: { children: ReactNode }) {
                 </span>
               </>
             )}
-            {meta.isError && <span className="text-neg">API unreachable</span>}
+            {league === 'nba' && meta.isError && <span className="text-neg">API unreachable</span>}
           </div>
           <div>
-            {league === 'nfl'
-              ? 'Play data via nflverse (CC BY 4.0) · contracts and cap hits via OverTheCap'
-              : 'Box scores via NocturneBear and Kaggle · RAPTOR by FiveThirtyEight (CC BY 4.0) · photos from Wikimedia Commons'}
+            {lg ? lg.credit : 'Valuations for the NBA, NFL and MLB from public play-by-play, box scores and reported pay'}
           </div>
         </div>
       </footer>

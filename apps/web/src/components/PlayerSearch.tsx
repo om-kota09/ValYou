@@ -11,6 +11,7 @@ interface NbaHit {
   is_synthetic: boolean
 }
 
+/** An NFL or MLB search hit: string ids from nflverse or Retrosheet. */
 interface NflHit {
   id: string
   name: string
@@ -20,7 +21,7 @@ interface NflHit {
 
 type Hit = NbaHit | NflHit
 type Common = { placeholder?: string; autoFocus?: boolean; compact?: boolean }
-type Props = (Common & { league?: 'nba'; onSelect: (h: NbaHit) => void; exclude?: number[] }) | (Common & { league: 'nfl'; onSelect: (h: NflHit) => void; exclude?: string[] })
+type Props = (Common & { league?: 'nba'; onSelect: (h: NbaHit) => void; exclude?: number[] }) | (Common & { league: 'nfl' | 'mlb'; onSelect: (h: NflHit) => void; exclude?: string[] })
 
 export function PlayerSearch(props: Props) {
   const { placeholder = 'Search players…', autoFocus, compact = false } = props
@@ -52,7 +53,7 @@ export function PlayerSearch(props: Props) {
   }, [q])
   const { data, isFetching, isError } = useQuery({
     queryKey: ['search', league, debounced],
-    queryFn: ({ signal }) => (league === 'nfl' ? apiGet<Hit[]>('/nfl/search', { q: debounced }, signal) : apiGet<Hit[]>('/players/search', { q: debounced, limit: 10 }, signal)),
+    queryFn: ({ signal }) => (league !== 'nba' ? apiGet<Hit[]>(`/${league}/search`, { q: debounced }, signal) : apiGet<Hit[]>('/players/search', { q: debounced, limit: 10 }, signal)),
     enabled: debounced.length >= 2,
   })
   const hits = (data ?? []).filter((h) => !exclude.includes(h.id))

@@ -121,7 +121,7 @@ export default function ScenarioLab() {
               </div>
               {base.data && (
                 <div className="mt-1 text-[13px] text-muted">
-                  Selected: <Link className="underline" to={`/players/${c.player}?season=${c.season}`}>{base.data.player.name}</Link> · baseline {num(base.data.value.expected_mpg, 1)} mpg, {pct(base.data.value.expected_availability, 0)} availability, {money(base.data.value.estimate)} value
+                  Selected: <Link className="underline" to={`/nba/players/${c.player}?season=${c.season}`}>{base.data.player.name}</Link> · baseline {num(base.data.value.expected_mpg, 1)} mpg, {pct(base.data.value.expected_availability, 0)} availability, {money(base.data.value.estimate)} value
                 </div>
               )}
               {base.isError && <p className="mt-1 text-[13px] text-neg">{(base.error as Error).message}</p>}

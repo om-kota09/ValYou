@@ -9,7 +9,7 @@ from pathlib import Path
 
 import typer
 
-app = typer.Typer(help="ValYou: NBA player valuation backend commands.", no_args_is_help=True)
+app = typer.Typer(help="ValYou: player valuation backend commands (NBA, NFL, MLB).", no_args_is_help=True)
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
@@ -99,6 +99,20 @@ def nfl_build(refresh: bool = typer.Option(False, help="Re-download nflverse fil
     init_db()
     from valyou.db.session import session_scope
     from valyou.nfl.build import build
+
+    with session_scope() as s:
+        typer.echo(json.dumps(build(s, refresh=refresh, progress=_progress), default=str))
+
+
+@app.command("mlb-build")
+def mlb_build(
+    refresh: bool = typer.Option(False, help="Re-download Retrosheet and salary files even if cached."),
+) -> None:
+    """Fetch Retrosheet, Chadwick and salary data, fit the MLB models and store MLB valuations."""
+    _log()
+    init_db()
+    from valyou.db.session import session_scope
+    from valyou.mlb.build import build
 
     with session_scope() as s:
         typer.echo(json.dumps(build(s, refresh=refresh, progress=_progress), default=str))

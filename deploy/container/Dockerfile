@@ -34,12 +34,14 @@ ENV PATH="/app/backend/.venv/bin:$PATH" \
     VALYOU_SIM_MAX_DRAWS=5000 \
     VALYOU_SIM_MAX_RUNTIME_S=30 \
     PORT=8080
-# The optional Kaggle token arrives as a build secret: it extends coverage to 2025-26 and is
-# never written to a layer. Without it the build uses the GitHub-hosted sources only.
+# The optional Kaggle token arrives as a build secret: it extends NBA coverage to 2025-26 and
+# carries the MLB salaries. It lives only in this RUN step's shell and is never written to a layer. Without it the build uses the GitHub-hosted sources only.
 RUN --mount=type=secret,id=kaggle,uid=1000 \
     mkdir -p /app/data /app/models/artifacts \
-    && VALYOU_KAGGLE_API_TOKEN="$(cat /run/secrets/kaggle 2>/dev/null || true)" valyou bootstrap \
+    && export VALYOU_KAGGLE_API_TOKEN="$(cat /run/secrets/kaggle 2>/dev/null || true)" \
+    && valyou bootstrap \
     && (valyou nfl-build || echo "NFL build skipped: the NFL pages will say the data is not loaded") \
+    && (valyou mlb-build || echo "MLB build skipped (salaries need the Kaggle token): the MLB pages will say the data is not loaded") \
     && rm -rf /app/data/raw  # downloads are only needed for ingestion; a smaller image starts faster
 COPY --from=web --chown=valyou /web/dist /app/web
 COPY --chown=valyou deploy/container/nginx.conf /app/nginx.conf

@@ -1,0 +1,209 @@
+import { useQuery } from '@tanstack/react-query'
+import { useId } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { ValueRangeBar } from '../../components/charts'
+import { Card, Delta, ErrorState, InfoTip, Initials, Loading, Stat } from '../../components/ui'
+import { apiGet } from '../../lib/api'
+import { money, num } from '../../lib/format'
+import { JOB_LABEL, type MlbPlayer as Data, type MlbSeasonRow } from '../../lib/mlb'
+
+const BAT_LINE: [string, string][] = [['pa', 'Plate appearances'], ['h', 'Hits'], ['doubles', 'Doubles'], ['hr', 'Home runs'], ['bb', 'Walks'], ['so', 'Strikeouts'], ['sb', 'Stolen bases'], ['rbi', 'Runs batted in']]
+const PIT_LINE: [string, string][] = [['bf', 'Batters faced'], ['k', 'Strikeouts'], ['bb_allowed', 'Walks'], ['hr_allowed', 'Home runs allowed'], ['er', 'Earned runs'], ['gs', 'Games started'], ['sv', 'Saves']]
+
+function innings(outs: number | undefined): string {
+  if (!outs) return '0'
+  return `${Math.floor(outs / 3)}${outs % 3 ? `.${outs % 3}` : ''}`
+}
+
+function jobName(job: string): string {
+  return JOB_LABEL[job] ?? job
+}
+
+export default function MlbPlayer() {
+  const { id } = useParams()
+  const [sp, setSp] = useSearchParams()
+  const sid = useId()
+  const q = useQuery({ queryKey: ['mlb-player', id], queryFn: ({ signal }) => apiGet<Data>(`/mlb/players/${id}`, undefined, signal) })
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
+  if (!q.data) return <Loading rows={8} />
+  const p = q.data
+  const seasons = p.seasons
+  const season = Number(sp.get('season') ?? seasons[seasons.length - 1]?.season ?? p.latest_season)
+  const s: MlbSeasonRow | undefined = seasons.find((x) => x.season === season) ?? seasons[seasons.length - 1]
+  const job = s?.jobs.map((j) => j.valued_as).join(' + ') || s?.position || s?.role || p.position || p.role
+  const age = p.birth_date && s ? s.season - Number(p.birth_date.slice(0, 4)) : null
+  const batted = (s?.pa ?? 0) > 0
+  const pitched = (s?.bf ?? 0) > 0
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-6 border-b border-border pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
+        <div className="flex min-w-0 items-start gap-5">
+          <div className="enter shrink-0">
+            <Initials name={p.name} size={112} />
+          </div>
+          <div className="min-w-0">
+            <div className="eyebrow enter">
+              MLB · {job} · {s?.team ?? p.latest_team ?? 'no team'} · {s?.season}
+            </div>
+            <h1 className="enter mt-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance sm:text-[38px]">{p.name}</h1>
+            <div className="enter-2 mt-2 text-[14px] text-muted">
+              {[age ? `age ${age} in ${s?.season}` : null, p.debut_season ? `MLB debut ${p.debut_season}` : null, `${seasons[0]?.season}–${seasons[seasons.length - 1]?.season} in the data`].filter(Boolean).join(' · ')}
+            </div>
+            {p.bbref_id && (
+              <div className="enter-2 mt-1 text-[13.5px]">
+                <a className="link" href={`https://www.baseball-reference.com/players/${p.bbref_id[0]}/${p.bbref_id}.shtml`} target="_blank" rel="noreferrer">
+                  Baseball-Reference page
+                </a>
+              </div>
+            )}
+            {seasons.length > 1 && (
+              <div className="enter-3 mt-4">
+                <label htmlFor={sid} className="label block">
+                  Season
+                </label>
+                <select id={sid} className="input mt-1" value={s?.season} onChange={(e) => setSp({ season: e.target.value }, { replace: true })}>
+                  {[...seasons].reverse().map((x) => (
+                    <option key={x.season} value={x.season}>
+                      {x.season}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="enter-3 card min-w-0 p-5">
+          {s && s.value !== null && s.value_lo !== null && s.value_hi !== null ? (
+            <>
+              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+                <div>
+                  <div className="label flex items-center gap-1">
+                    Est. value
+                    <InfoTip text="What the league paid this player's position or pitching role this season, split by runs above a replacement player. A model estimate, not a contract offer." label="About Est. value" />
+                  </div>
+                  <div className="figure mt-1 text-[40px] font-medium leading-none tracking-[-0.02em]">{money(s.value)}</div>
+                </div>
+                <div className="tnum pb-1 text-right text-[13px] text-muted">
+                  80% range {money(s.value_lo)} – {money(s.value_hi)}
+                  <div>{s.season} season</div>
+                </div>
+              </div>
+              <div className="mt-5">
+                <ValueRangeBar value={s.value} lo={s.value_lo} hi={s.value_hi} salary={s.salary} market={s.market_estimate} salaryLabel="Salary" />
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="label flex items-center gap-1">
+                Market estimate
+                <InfoTip text="What players with this profile (previous seasons' playing time and results, position or role, age and years since debut) are usually paid." label="About Market estimate" />
+              </div>
+              <div className="figure mt-1 text-[40px] font-medium leading-none tracking-[-0.02em]">{money(s?.market_estimate)}</div>
+              <div className="tnum mt-2 text-[13px] text-muted">
+                80% range {money(s?.market_lo)} – {money(s?.market_hi)} · salary {money(s?.salary)}
+              </div>
+              <p className="mt-4 text-[13px] text-muted">{p.not_valued_reason ?? `Too few plate appearances or batters faced in ${s?.season} to value.`}</p>
+            </>
+          )}
+        </div>
+      </div>
+
+      {s && (
+        <Card title={`${s.season} season`} subtitle={`${s.teams.length > 1 ? s.teams.join(', ') : (s.team ?? 'No team')} · ${s.games} games${batted ? ` · ${num(s.pa, 0)} plate appearances` : ''}${pitched ? ` · ${innings(s.stats.ip_outs)} innings` : ''}`}>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            <Stat label="Salary" value={s.salary === null ? <span className="text-[18px] text-muted">Unavailable</span> : money(s.salary)} sub={s.salary !== null ? 'Reported pay for the season' : s.salary_known ? 'Not in the salary file' : `The salary file runs through ${p.last_salary_season}`} tip="Salaries come from a file compiled from Spotrac; 2020 amounts are prorated for the 60-game season." />
+            <Stat label="Market estimate" value={money(s.market_estimate)} sub={`80% range ${money(s.market_lo)} – ${money(s.market_hi)}`} tip="LightGBM estimate of the player's share of league payroll from the two previous seasons, times this season's payroll." />
+            <Stat label="Surplus" value={s.surplus === null ? <span className="text-[18px] text-muted">n/a</span> : <Delta value={s.surplus} format={(x) => money(x, { signed: true })} />} sub={s.surplus === null ? 'Needs an estimated value and a salary' : 'Estimated value minus salary'} />
+            <Stat
+              label="Runs above replacement"
+              value={s.rar === null ? <span className="text-[18px] text-muted">n/a</span> : num(s.rar, 1, { signed: true })}
+              sub={s.jobs.length ? s.jobs.map((j) => `${jobName(j.valued_as)} ${num(j.rar, 1, { signed: true })}`).join(' · ') : 'Not valued this season'}
+              tip="Runs added per plate appearance (prevented per batter faced for pitchers), shrunk toward the league average, above the rate of the players beyond each position's regulars, times plate appearances."
+            />
+          </div>
+          {batted && (
+            <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border pt-4 text-[13.5px] sm:grid-cols-4">
+              {BAT_LINE.map(([k, label]) => (
+                <div key={k}>
+                  <dt className="label">{label}</dt>
+                  <dd className="figure">{num(s.stats[k] ?? 0, 0)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {pitched && (
+            <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border pt-4 text-[13.5px] sm:grid-cols-4">
+              <div>
+                <dt className="label">Innings</dt>
+                <dd className="figure">{innings(s.stats.ip_outs)}</dd>
+              </div>
+              {PIT_LINE.map(([k, label]) => (
+                <div key={k}>
+                  <dt className="label">{label}</dt>
+                  <dd className="figure">{num(s.stats[k] ?? 0, 0)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </Card>
+      )}
+
+      <Card title="Season by season" subtitle={`Regular seasons since 2011. Salaries run through ${p.last_salary_season}.`}>
+        <div className="table-wrap" tabIndex={0}>
+          <table className="data">
+            <thead>
+              <tr>
+                <th scope="col">Season</th>
+                <th scope="col">Team</th>
+                <th scope="col">Valued as</th>
+                <th scope="col" className="r">
+                  PA
+                </th>
+                <th scope="col" className="r">
+                  BF
+                </th>
+                <th scope="col" className="r">
+                  Runs above repl.
+                </th>
+                <th scope="col" className="r">
+                  Salary
+                </th>
+                <th scope="col" className="r">
+                  Value
+                </th>
+                <th scope="col" className="r">
+                  Market est.
+                </th>
+                <th scope="col" className="r">
+                  Surplus
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...seasons].reverse().map((x) => (
+                <tr key={x.season} className={x.season === s?.season ? 'bg-surface-2' : undefined}>
+                  <td>
+                    <Link className="link" to={`?season=${x.season}`} replace>
+                      {x.season}
+                    </Link>
+                  </td>
+                  <td>{x.team ?? '—'}</td>
+                  <td>{x.jobs.map((j) => j.valued_as).join(' + ') || '—'}</td>
+                  <td className="r figure">{x.pa ? num(x.pa, 0) : '—'}</td>
+                  <td className="r figure">{x.bf ? num(x.bf, 0) : '—'}</td>
+                  <td className="r figure">{x.rar === null ? '—' : num(x.rar, 1, { signed: true })}</td>
+                  <td className="r figure">{money(x.salary)}</td>
+                  <td className="r figure">{money(x.value)}</td>
+                  <td className="r figure">{money(x.market_estimate)}</td>
+                  <td className="r figure">
+                    <Delta value={x.surplus} format={(v) => money(v, { signed: true })} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  )
+}

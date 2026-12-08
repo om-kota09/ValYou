@@ -86,7 +86,7 @@ def meta(db: Session = Depends(get_db)):
     return ok(
         {
             "product": "ValYou",
-            "descriptor": "NBA player valuation",
+            "descriptor": "Player valuation for the NBA, NFL and MLB",
             "version": __version__,
             "data_mode": settings.data_mode,
             "data_mode_label": "Historical snapshot (not live)"

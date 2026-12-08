@@ -188,7 +188,7 @@ export default function Compare() {
                       <th scope="col">Measure</th>
                       {oks.map((p) => (
                         <th key={p.player_id} scope="col" className="r">
-                          <Link to={`/players/${p.player_id}?season=${season}`} className="hover:underline">
+                          <Link to={`/nba/players/${p.player_id}?season=${season}`} className="hover:underline">
                             {p.valuation.player.name}
                           </Link>
                         </th>

@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 
 from valyou import __version__
 from valyou.api.responses import clean, ok, records  # noqa: F401 - re-exported for callers
-from valyou.api.routes import admin, jobs, league, models_data, nfl, players, status
+from valyou.api.routes import admin, jobs, league, mlb, models_data, nfl, players, status
 from valyou.api.warmup import warm_caches
 from valyou.config import get_settings
 from valyou.valuation.service import ValuationUnavailable
@@ -38,7 +38,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="ValYou API",
         version=__version__,
-        description="NBA and NFL player valuation. Estimates, not ground truth.",
+        description="NBA, NFL and MLB player valuation. Estimates, not ground truth.",
         lifespan=_lifespan,
     )
     app.add_middleware(
@@ -62,7 +62,7 @@ def create_app() -> FastAPI:
             status_code=500, content={"detail": "Internal error. See server logs.", "code": "internal"}
         )
 
-    for module in (status, players, league, jobs, models_data, admin, nfl):
+    for module in (status, players, league, jobs, models_data, admin, nfl, mlb):
         app.include_router(module.router, prefix=API_PREFIX)
     return app
 

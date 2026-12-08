@@ -47,7 +47,7 @@ def test_health_meta_and_demo_labelling(client):
     ready = client.get(f"{API}/health/ready").json()
     assert ready["ready"] is True
     meta = client.get(f"{API}/meta").json()
-    assert meta["product"] == "ValYou" and meta["descriptor"] == "NBA player valuation"
+    assert meta["product"] == "ValYou" and meta["descriptor"] == "Player valuation for the NBA, NFL and MLB"
     assert meta["data_mode"] == "demo" and "fictional" in meta["data_mode_label"].lower()
 
 

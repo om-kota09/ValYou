@@ -116,7 +116,7 @@ export default function Offseason() {
                           <Avatar name={m.player_name} url={m.photo_url} size={26} />
                         </span>
                         {m.player_id ? (
-                          <Link to={`/players/${m.player_id}`} className="font-medium hover:underline">
+                          <Link to={`/nba/players/${m.player_id}`} className="font-medium hover:underline">
                             {m.player_name}
                           </Link>
                         ) : (
