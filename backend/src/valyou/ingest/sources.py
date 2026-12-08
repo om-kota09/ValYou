@@ -143,7 +143,8 @@ SOURCES: dict[str, SourceSpec] = {
         ),
         notes=(
             "Historical table: season is the end year (2025 = 2024-25), one figure per player-season.",
-            "2025-26 comes from the contracts table (rosters as of June 2026), column salary_2025_26.",
+            "Seasons after the history table come from the contracts table's salary_YYYY_YY columns, up to "
+            "the latest season with box scores; later columns are future commitments.",
         ),
         requires_kaggle=True,
     ),

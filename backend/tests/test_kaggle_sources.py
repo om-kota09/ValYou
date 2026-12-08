@@ -190,3 +190,34 @@ def test_kaggle_salaries_cover_2020_21_onward_with_matchable_team_labels():
         ("Nikola Jokić", "2025-26"): (55_224_526, "Nuggets"),
     }
     assert N.repair_mojibake("Danté Exum") == "Danté Exum"  # correct names are left alone
+
+
+def test_contract_columns_up_to_the_latest_played_season_become_salaries():
+    from valyou.ingest import normalize as N
+
+    hist = pd.DataFrame(
+        {
+            "player_name": ["Vet Guard"],
+            "salary": [20_000_000],
+            "season": [2026],
+            "team_abbr": ["BOS"],
+            "position": ["G"],
+        }
+    )
+    contracts = pd.DataFrame(
+        {
+            "player_name": ["Vet Guard", "Young Wing"],
+            "team_abbr": ["BOS", "OKC"],
+            "salary_2025_26": [19_000_000, 4_000_000],
+            "salary_2026_27": [21_000_000, 4_300_000],
+            "salary_2027_28": [22_000_000, None],
+        }
+    )
+    out = N.normalize_kaggle_salaries(hist, contracts, "h.csv", last_season="2026-27").frame
+    got = {(r.player_name, r.season_id): r.amount for r in out.itertuples()}
+    assert got == {
+        ("Vet Guard", "2025-26"): 20_000_000,  # the history table wins over the contract column
+        ("Young Wing", "2025-26"): 4_000_000,
+        ("Vet Guard", "2026-27"): 21_000_000,
+        ("Young Wing", "2026-27"): 4_300_000,
+    }  # 2027-28 is a future commitment, loaded separately

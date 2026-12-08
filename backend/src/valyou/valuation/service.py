@@ -162,7 +162,8 @@ def _salary_for(ctx: Context, player_id: int, season_id: str) -> dict:
         "basis_label": "Reported annual salary (source does not distinguish cash salary from cap hit)",
         "team_label": r.team_label,
         "source": r.source_key,
-        "quality_flag": r.quality_flag,
+        # pandas string columns hold a missing flag as NaN, which is truthy: normalise to None.
+        "quality_flag": r.quality_flag if pd.notna(r.quality_flag) else None,
         "reason": None,
     }
 

@@ -609,7 +609,7 @@ def _ingest(session: Session, run: m.IngestionRun, *, refresh: bool, progress) -
             by_name["public.player_contracts.csv"],
         )
         nk = normalize.normalize_kaggle_salaries(
-            pd.read_csv(hist.path), pd.read_csv(contracts.path), hist.name
+            pd.read_csv(hist.path), pd.read_csv(contracts.path), hist.name, last_season=pbox.season_id.max()
         )
         issues += [dict(i, source_key="deocheng_salaries") for i in nk.quarantine]
         stats["salary_records"] += _load_salaries(nk.frame, "deocheng_salaries", snap_ids.get(hist.name))

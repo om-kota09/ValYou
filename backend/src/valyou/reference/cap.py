@@ -26,6 +26,7 @@ SALARY_CAP_BY_SEASON: dict[str, int] = {
     "2023-24": 136_021_000,
     "2024-25": 140_588_000,
     "2025-26": 154_647_000,
+    "2026-27": 164_961_000,  # NBA Communications, June 30, 2026
 }
 
 CAP_SOURCE_NOTE = (

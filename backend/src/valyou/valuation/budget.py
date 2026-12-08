@@ -32,7 +32,10 @@ class BudgetModel:
             d = self.by_season[season_id]
             return d["budget"], "estimated_league_payroll", d["baseline"]
         if cap is None:
-            raise ValueError(f"no salary cap for {season_id}")
+            raise ValueError(
+                f"no salary cap for {season_id}: add the league-announced figure to "
+                "valyou/reference/cap.py, then re-run ingestion"
+            )
         return 30 * cap * self.median_ratio, "extrapolated_payroll_ratio", cap * self.median_baseline_share
 
     def detail(self, season_id: str) -> dict:
@@ -50,7 +53,9 @@ class BudgetModel:
 def fit_budget_model(
     logs: pd.DataFrame, salaries: pd.DataFrame, caps: dict, bounds: pd.DataFrame, min_coverage: float = 0.6
 ) -> BudgetModel:
-    bm = BudgetModel(caps={k: v for k, v in caps.items() if v})
+    # Caps come from a DataFrame column, so a missing cap arrives as NaN (which is truthy).
+    caps = {k: float(v) for k, v in caps.items() if v is not None and pd.notna(v) and v > 0}
+    bm = BudgetModel(caps=caps)
     reg = logs[(logs.game_type == "regular") & (logs.played == 1)]
     ratios, base_shares = [], []
     for sid in bounds.index:

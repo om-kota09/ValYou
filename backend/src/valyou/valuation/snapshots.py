@@ -41,18 +41,27 @@ def league_pace(logs: pd.DataFrame, season_id: str, as_of: date) -> float:
         & logs.played.eq(1)
     ]
     g = t.drop_duplicates(["game_id", "team_id"])
-    if g.empty or g.team_minutes.sum() == 0:
+    # A game still being filled in by the source can carry zero team minutes; it has no pace yet.
+    g = g[g.team_minutes > 0]
+    if g.empty:
         return 100.0
     return float((g.possessions_est * 48.0 / g.team_minutes).mean())
 
 
 def team_games_for(logs: pd.DataFrame, season_id: str, as_of: date, season_end: date) -> int:
-    """Scheduled games while the season is in progress; actual games once it is complete."""
+    """Scheduled games while the season is in progress; actual games once it is complete.
+
+    ``season_end`` is the last game date in the data, which for the current season is
+    yesterday, not the end of the season. A season only counts as complete once teams
+    have played most of their schedule (2019-20 stopped at about 70 of 82 games).
+    """
+    scheduled = scheduled_games(season_id)
     if as_of >= season_end:
         t = logs[(logs.season_id == season_id) & (logs.game_type == "regular")]
         per_team = t.drop_duplicates(["game_id", "team_id"]).groupby("team_id").size()
-        return int(round(per_team.mean())) if len(per_team) else scheduled_games(season_id)
-    return scheduled_games(season_id)
+        if len(per_team) and per_team.mean() >= 0.8 * scheduled:
+            return int(round(per_team.mean()))
+    return scheduled
 
 
 def value_frame(

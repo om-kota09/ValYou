@@ -428,12 +428,15 @@ def repair_mojibake(name):
 
 
 def normalize_kaggle_salaries(
-    historical: pd.DataFrame, contracts: pd.DataFrame, source_file: str
+    historical: pd.DataFrame, contracts: pd.DataFrame, source_file: str, last_season: str = "2025-26"
 ) -> Normalized:
-    """Kaggle salary history (season = end year) plus 2025-26 contract amounts -> salary layout.
+    """Kaggle salary history (season = end year) plus contracted amounts -> salary layout.
 
-    Only seasons from SALARY_KAGGLE_FIRST_SEASON are kept; earlier seasons stay with the original
-    salary source so the two never disagree on the same player-season.
+    The contracts table has one ``salary_YYYY_YY`` column per season. Columns up to ``last_season``
+    (the latest season with box scores) are this season's or past salaries; later ones are future
+    commitments and are loaded separately. Where the history table already has a player-season, it
+    wins. Only seasons from SALARY_KAGGLE_FIRST_SEASON are kept; earlier seasons stay with the
+    original salary source so the two never disagree on the same player-season.
     """
     hist = pd.DataFrame(
         {
@@ -444,16 +447,26 @@ def normalize_kaggle_salaries(
             "position": historical["position"].fillna(""),
         }
     )
-    cur = contracts[pd.to_numeric(contracts["salary_2025_26"], errors="coerce") > 0]
-    cur = pd.DataFrame(
-        {
-            "name": cur["player_name"].map(repair_mojibake),
-            "season": 2026,
-            "salary": cur["salary_2025_26"],
-            "team": cur["team_abbr"].map(BBREF_TEAM_NICKNAMES).fillna(cur["team_abbr"]),
-            "position": "",
-        }
-    )
+    parts = []
+    for col in sorted(c for c in contracts.columns if re.fullmatch(r"salary_\d{4}_\d{2}", c)):
+        season_id = f"{col[7:11]}-{col[12:14]}"
+        if season_id > last_season:
+            continue
+        cur = contracts[pd.to_numeric(contracts[col], errors="coerce") > 0]
+        parts.append(
+            pd.DataFrame(
+                {
+                    "name": cur["player_name"].map(repair_mojibake),
+                    "season": int(col[7:11]) + 1,
+                    "salary": cur[col],
+                    "team": cur["team_abbr"].map(BBREF_TEAM_NICKNAMES).fillna(cur["team_abbr"]),
+                    "position": "",
+                }
+            )
+        )
+    cur = pd.concat(parts, ignore_index=True) if parts else hist.iloc[0:0]
+    seen = set(zip(hist["name"], hist["season"], strict=True))
+    cur = cur[[(n, s) not in seen for n, s in zip(cur["name"], cur["season"], strict=True)]]
     both = pd.concat([hist, cur], ignore_index=True)
     # The same player listed twice with the same amount (for example on two rosters) is one record.
     both = both.drop_duplicates(["name", "season", "salary"])
