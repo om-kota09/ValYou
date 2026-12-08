@@ -56,12 +56,14 @@ gcloud storage cp /tmp/valyou-latest.tgz "gs://${PROJECT}_cloudbuild/source/valy
 sed -e "s/__PROJECT__/$PROJECT/g" -e "s/__NUMBER__/$NUMBER/g" -e "s/__REGION__/$REGION/g"   -e "s/__SERVICE__/$SERVICE/g" deploy/cloudrun/refresh-build.json > /tmp/valyou-refresh.json
 REFRESH=(--location "$REGION" --schedule "0 11 * * *" --time-zone "Etc/UTC"
   --uri "https://cloudbuild.googleapis.com/v1/projects/$PROJECT/builds" --http-method POST
-  --message-body-from-file /tmp/valyou-refresh.json --headers "Content-Type=application/json"
+  --message-body-from-file /tmp/valyou-refresh.json
   --oauth-service-account-email "$NUMBER-compute@developer.gserviceaccount.com"
   --oauth-token-scope "https://www.googleapis.com/auth/cloud-platform")
 if gcloud scheduler jobs describe "$SERVICE-daily-refresh" --location "$REGION" >/dev/null 2>&1; then
-  gcloud scheduler jobs update http "$SERVICE-daily-refresh" "${REFRESH[@]}" >/dev/null
+  # update takes --update-headers; create takes --headers.
+  gcloud scheduler jobs update http "$SERVICE-daily-refresh" "${REFRESH[@]}" --update-headers "Content-Type=application/json" >/dev/null
 else
-  gcloud scheduler jobs create http "$SERVICE-daily-refresh" "${REFRESH[@]}"     --description "Daily ValYou rebuild with fresh games, salaries, moves and photos" >/dev/null
+  gcloud scheduler jobs create http "$SERVICE-daily-refresh" "${REFRESH[@]}" --headers "Content-Type=application/json" \
+    --description "Daily ValYou rebuild with fresh games, salaries, moves and photos" >/dev/null
 fi
 echo "$URL"
