@@ -6,6 +6,8 @@ const PAGES = ['/', '/players', '/compare', '/scenario', '/models']
 
 async function seriousViolations(page: Page): Promise<string[]> {
   await page.waitForLoadState('networkidle')
+  // Let entrance animations settle: mid-fade text would be measured at partial opacity.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   return result.violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')

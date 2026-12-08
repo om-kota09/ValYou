@@ -2,9 +2,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { FlaskConical, GitCompare } from 'lucide-react'
 import { useId } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { DriverBars, HistoryChart } from '../components/charts'
+import { DriverBars, HistoryChart, ValueRangeBar } from '../components/charts'
 import { useMeta } from '../lib/meta'
-import { Avatar, Badge, Card, Delta, Empty, ErrorState, Loading, Notice, Segmented, Stat } from '../components/ui'
+import { Avatar, Badge, Card, Delta, Empty, ErrorState, InfoTip, Loading, Notice, Segmented, Stat } from '../components/ui'
 import { apiGet, type HistoryPoint, type PlayerInfo, type Valuation } from '../lib/api'
 import { date, money, num, pct, STATUS_LABELS, WINDOW_LABELS } from '../lib/format'
 
@@ -59,27 +59,23 @@ export default function PlayerProfile() {
   const seasonOptions = meta.data.seasons.filter((s) => playedSeasons.includes(s.id))
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <figure className="m-0 shrink-0">
-            <Avatar name={p.name} url={p.photo?.url} size={96} />
-            {p.photo && (
-              <figcaption className="mt-1 max-w-[96px] truncate text-center text-[10.5px] text-muted" title={`Photo: ${p.photo.artist ?? 'Wikimedia Commons'}, ${p.photo.license ?? ''}`}>
-                <a href={p.photo.file_page} target="_blank" rel="noreferrer" className="hover:underline">
-                  {p.photo.license ?? 'Photo credit'}
-                </a>
-              </figcaption>
-            )}
-          </figure>
+      <div className="grid gap-6 border-b border-border pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
+        <div className="flex min-w-0 items-start gap-5">
+          <div className="enter shrink-0">
+            <Avatar name={p.name} url={p.photo?.url} size={112} />
+          </div>
           <div className="min-w-0">
-            <h1 className="truncate text-[24px] font-semibold tracking-tight">{p.name}</h1>
-            <div className="text-[14px] text-muted">
-              {p.seasons.find((s) => s.season === season)?.team ?? '—'} in {season} · {p.position ? `${p.position} · ` : ''}
-              {p.first_season?.slice(0, 4)}–{p.last_season?.slice(0, 4)} in dataset
+            <div className="eyebrow enter">
+              Player · {p.seasons.find((s) => s.season === season)?.team ?? 'no team'} · {season}
+            </div>
+            <h1 className="enter mt-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance sm:text-[38px]">{p.name}</h1>
+            <div className="enter-2 mt-2 text-[14px] text-muted">
+              {p.position ? `${p.position} · ` : ''}
+              {p.first_season?.slice(0, 4)}–{p.last_season?.slice(0, 4)} in the dataset
             </div>
             {p.upcoming && (
-              <div className="mt-1 text-[13.5px]">
-                <strong>{p.upcoming.season}:</strong> {p.upcoming.team_name ?? 'no roster listing yet'}
+              <div className="enter-2 mt-1 text-[13.5px]">
+                <span className="font-medium">{p.upcoming.season}:</span> {p.upcoming.team_name ?? 'no roster listing yet'}
                 {p.upcoming.age_at_season_start !== null && ` · age ${p.upcoming.age_at_season_start}`}
                 {p.upcoming.contracted.length > 0 &&
                   ` · contracted ${p.upcoming.contracted
@@ -88,86 +84,119 @@ export default function PlayerProfile() {
                     .join(', ')}`}
               </div>
             )}
+            <div className="enter-3 mt-4 flex flex-wrap gap-2">
+              <Link className="btn" to={`/compare?ids=${pid}&season=${season}`}>
+                <GitCompare size={15} aria-hidden /> Compare
+              </Link>
+              <Link className="btn" to={`/scenario?player=${pid}&season=${season}`}>
+                <FlaskConical size={15} aria-hidden /> Scenario
+              </Link>
+            </div>
             {p.photo && (
-              <div className="mt-1 text-[11.5px] text-muted">
+              <div className="mt-3 text-[11.5px] text-faint">
                 Photo: {p.photo.artist ?? 'Wikimedia Commons contributor'},{' '}
                 {p.photo.license_url ? (
-                  <a href={p.photo.license_url} target="_blank" rel="noreferrer" className="underline">
+                  <a href={p.photo.license_url} target="_blank" rel="noreferrer" className="link">
                     {p.photo.license}
                   </a>
                 ) : (
                   p.photo.license
                 )}{' '}
-                via Wikimedia Commons
+                via{' '}
+                <a href={p.photo.file_page} target="_blank" rel="noreferrer" className="link">
+                  Wikimedia Commons
+                </a>
               </div>
             )}
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link className="btn" to={`/compare?ids=${pid}&season=${season}`}>
-            <GitCompare size={15} aria-hidden /> Compare
-          </Link>
-          <Link className="btn" to={`/scenario?player=${pid}&season=${season}`}>
-            <FlaskConical size={15} aria-hidden /> Scenario
-          </Link>
+        <div className="enter-3 card min-w-0 p-5">
+          {current ? (
+            <>
+              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+                <div>
+                  <div className="label flex items-center gap-1">
+                    Est. annual value
+                    <InfoTip text={`${current.value.label}. ${current.value.interval_type}. A normative model estimate, not an observed salary.`} label="About Est. annual value" />
+                  </div>
+                  <div className="figure mt-1 text-[40px] font-medium leading-none tracking-[-0.02em]">{money(current.value.estimate)}</div>
+                </div>
+                <div className="tnum pb-1 text-right text-[13px] text-muted">
+                  80% range {money(current.value.lo)} – {money(current.value.hi)}
+                  <div>
+                    as of {date(current.as_of)}
+                    {val.isFetching ? ' · updating…' : ''}
+                  </div>
+                </div>
+              </div>
+              <div className="mt-5">
+                <ValueRangeBar value={current.value.estimate} lo={current.value.lo} hi={current.value.hi} salary={current.salary.amount} market={current.market?.estimate ?? null} />
+              </div>
+            </>
+          ) : val.isError ? (
+            <p className="text-[13.5px] text-muted">The valuation could not be loaded.</p>
+          ) : !customReady ? (
+            <p className="text-[13.5px] text-muted">Pick a start and end date for the custom window.</p>
+          ) : (
+            <Loading rows={3} />
+          )}
         </div>
       </div>
 
-      <Card>
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label className="label block" htmlFor="season-select">
-              Season
-            </label>
-            <select id="season-select" className="input mt-1" value={season} onChange={(e) => set({ season: e.target.value, as_of: null, start: null, end: null })}>
-              {[...seasonOptions].reverse().map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.id}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="label block" htmlFor={ids.asof}>
-              Cutoff (as of)
-            </label>
-            <input id={ids.asof} type="date" className="input mt-1" min={seasonMeta?.start} max={seasonMeta?.end} value={asOf ?? ''} onChange={(e) => set({ as_of: e.target.value || null })} />
-          </div>
-          <div className="min-w-0">
-            <span className="label block">Observation window</span>
-            <div className="mt-1">
-              <Segmented label="Observation window" value={window} onChange={(w) => set({ window: w })} options={WINDOWS.map((w) => ({ value: w, label: WINDOW_LABELS[w] }))} />
-            </div>
-          </div>
-          <label className="flex items-center gap-2 pb-2 text-[13.5px]">
-            <input type="checkbox" checked={playoffs} onChange={(e) => set({ playoffs: e.target.checked ? '1' : null })} />
-            Include playoff games
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div>
+          <label className="label block" htmlFor="season-select">
+            Season
           </label>
-          {window === 'custom' && (
-            <div className="flex gap-2">
-              <div>
-                <label className="label block" htmlFor={ids.start}>
-                  From
-                </label>
-                <input id={ids.start} type="date" className="input mt-1" min={seasonMeta?.start} max={asOf ?? undefined} value={start ?? ''} onChange={(e) => set({ start: e.target.value || null })} />
-              </div>
-              <div>
-                <label className="label block" htmlFor={ids.end}>
-                  To
-                </label>
-                <input id={ids.end} type="date" className="input mt-1" min={start ?? seasonMeta?.start} max={asOf ?? undefined} value={end ?? ''} onChange={(e) => set({ end: e.target.value || null })} />
-              </div>
-            </div>
-          )}
+          <select id="season-select" className="input mt-1" value={season} onChange={(e) => set({ season: e.target.value, as_of: null, start: null, end: null })}>
+            {[...seasonOptions].reverse().map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.id}
+              </option>
+            ))}
+          </select>
         </div>
-        <p className="mt-2 text-[12.5px] text-muted">
-          The window chooses which recent games count as evidence (blended with the prior year). The dollar figures are always an <strong>annual</strong> value for the {season} season. Dates are league game dates, inclusive. Including playoff games adds them to the evidence and moves the cutoff to the end of the player&apos;s playoff run; the league reference pool stays the regular season.
-        </p>
-      </Card>
+        <div>
+          <label className="label block" htmlFor={ids.asof}>
+            Cutoff (as of)
+          </label>
+          <input id={ids.asof} type="date" className="input mt-1" min={seasonMeta?.start} max={seasonMeta?.end} value={asOf ?? ''} onChange={(e) => set({ as_of: e.target.value || null })} />
+        </div>
+        <div className="min-w-0">
+          <span className="label flex items-center gap-1">
+            Observation window
+            <InfoTip
+              label="About the observation window"
+              text={`The window chooses which recent games count as evidence, blended with the prior year. The dollar figures are always an annual value for the ${season} season. Dates are league game dates, inclusive. Including playoff games adds them to the evidence and moves the cutoff to the end of the player's playoff run; the league reference pool stays the regular season.`}
+            />
+          </span>
+          <div className="mt-1">
+            <Segmented label="Observation window" value={window} onChange={(w) => set({ window: w })} options={WINDOWS.map((w) => ({ value: w, label: WINDOW_LABELS[w] }))} />
+          </div>
+        </div>
+        <label className="flex min-h-9 items-center gap-2 text-[13.5px]">
+          <input type="checkbox" className="accent-[var(--accent)]" checked={playoffs} onChange={(e) => set({ playoffs: e.target.checked ? '1' : null })} />
+          Include playoff games
+        </label>
+        {window === 'custom' && (
+          <div className="flex gap-2">
+            <div>
+              <label className="label block" htmlFor={ids.start}>
+                From
+              </label>
+              <input id={ids.start} type="date" className="input mt-1" min={seasonMeta?.start} max={asOf ?? undefined} value={start ?? ''} onChange={(e) => set({ start: e.target.value || null })} />
+            </div>
+            <div>
+              <label className="label block" htmlFor={ids.end}>
+                To
+              </label>
+              <input id={ids.end} type="date" className="input mt-1" min={start ?? seasonMeta?.start} max={asOf ?? undefined} value={end ?? ''} onChange={(e) => set({ end: e.target.value || null })} />
+            </div>
+          </div>
+        )}
+      </div>
 
-      {!customReady && <Notice tone="info">Pick a start and end date for the custom window.</Notice>}
       {val.isError && <ErrorState error={val.error} onRetry={() => val.refetch()} />}
-      {customReady && !current && val.isLoading && <Loading rows={5} />}
       {current && (
         <>
           {current.warnings.length > 0 && (
@@ -187,20 +216,14 @@ export default function PlayerProfile() {
           {current.evidence.no_new_evidence && <Notice>{current.evidence.message} Last cutoff with evidence is before {date(current.observation_window.start)}.</Notice>}
           <Card
             title={`${current.season} valuation as of ${date(current.as_of)}`}
-            subtitle={`${current.observation_window.label}: ${current.evidence.games} games, ${num(current.evidence.minutes, 0)} minutes (${date(current.observation_window.start)} – ${date(current.observation_window.end)})${val.isFetching ? ' · updating…' : ''}`}
+            subtitle={`${current.observation_window.label}: ${current.evidence.games} games, ${num(current.evidence.minutes, 0)} minutes (${date(current.observation_window.start)} – ${date(current.observation_window.end)})`}
           >
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-5">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
               <Stat
                 label="Actual salary"
                 value={current.salary.amount === null ? <span className="text-[18px] text-muted">Unavailable</span> : money(current.salary.amount)}
                 sub={current.salary.amount === null ? current.salary.reason : current.salary.basis_label}
                 tip="Observed compensation for the same season, as reported by the source."
-              />
-              <Stat
-                label="Est. annual value"
-                value={money(current.value.estimate)}
-                sub={`80% range ${money(current.value.lo)} – ${money(current.value.hi)}`}
-                tip={`${current.value.label}. ${current.value.interval_type}. A normative model estimate, not an observed salary.`}
               />
               <Stat
                 label="Market estimate"

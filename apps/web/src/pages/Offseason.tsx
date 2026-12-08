@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Avatar, Badge, Card, Delta, Empty, ErrorState, Loading, Notice, Segmented } from '../components/ui'
+import { Avatar, Badge, Card, Delta, Empty, ErrorState, Loading, Notice, PageHeader, Segmented } from '../components/ui'
 import { apiGet, type OffseasonMove, type OffseasonResponse } from '../lib/api'
 import { date, money } from '../lib/format'
 
@@ -59,13 +59,12 @@ export default function Offseason() {
   const teams = all.data.teams
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-[24px] font-semibold tracking-tight">{d.season} off-season</h1>
-        <p className="mt-1 text-[14px] text-muted">
+      <PageHeader eyebrow="Off-season" title={`${d.season} off-season moves`}>
+        <>
           Every trade, signing, draft-pick deal, waiver and departure since the {d.previous_season} season ended, with each player&apos;s estimated {d.previous_season} value
           {d.value_as_of ? ` (as of ${date(d.value_as_of)})` : ''} and, where a contract table lists it, the salary they are owed for {d.season}.
-        </p>
-      </div>
+        </>
+      </PageHeader>
 
       <Card>
         <div className="flex flex-wrap items-end gap-3">

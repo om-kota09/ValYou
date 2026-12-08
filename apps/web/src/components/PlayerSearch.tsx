@@ -11,13 +11,26 @@ interface Hit {
   is_synthetic: boolean
 }
 
-export function PlayerSearch({ onSelect, placeholder = 'Search players…', autoFocus, exclude = [] }: { onSelect: (h: Hit) => void; placeholder?: string; autoFocus?: boolean; exclude?: number[] }) {
+export function PlayerSearch({ onSelect, placeholder = 'Search players…', autoFocus, exclude = [], compact = false }: { onSelect: (h: Hit) => void; placeholder?: string; autoFocus?: boolean; exclude?: number[]; compact?: boolean }) {
   const [q, setQ] = useState('')
   const [debounced, setDebounced] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const id = useId()
   const ref = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  // The header search takes focus on "/", like most data tools.
+  useEffect(() => {
+    if (!compact) return
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || t.closest('input, textarea, select, [contenteditable]')) return
+      e.preventDefault()
+      inputRef.current?.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [compact])
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q.trim()), 180)
     return () => clearTimeout(t)
@@ -53,13 +66,14 @@ export function PlayerSearch({ onSelect, placeholder = 'Search players…', auto
       </label>
       <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
       <input
+        ref={inputRef}
         id={id}
         role="combobox"
         aria-expanded={open && debounced.length >= 2}
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
         autoFocus={autoFocus}
-        className="input w-full pl-9"
+        className={`input w-full pl-9 ${compact ? 'h-9 min-h-0 bg-surface-2 pr-8 text-[13.5px]' : ''}`}
         placeholder={placeholder}
         value={q}
         onChange={(e) => {
@@ -80,8 +94,13 @@ export function PlayerSearch({ onSelect, placeholder = 'Search players…', auto
           } else if (e.key === 'Escape') setOpen(false)
         }}
       />
+      {compact && !q && (
+        <kbd aria-hidden className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-border px-1.5 font-mono text-[11px] text-faint">
+          /
+        </kbd>
+      )}
       {open && debounced.length >= 2 && (
-        <ul id={`${id}-list`} role="listbox" className="absolute z-40 mt-1 max-h-80 w-full overflow-auto rounded-lg border border-border bg-surface py-1 shadow-xl">
+        <ul id={`${id}-list`} role="listbox" className="absolute z-40 mt-1 max-h-80 w-full min-w-64 overflow-auto rounded-md border border-border bg-surface py-1 shadow-[var(--shadow-pop)]">
           {isError && <li className="px-3 py-2 text-[13px] text-neg">Search failed. Is the API running?</li>}
           {!isError && hits.length === 0 && <li className="px-3 py-2 text-[13px] text-muted">{isFetching ? 'Searching…' : 'No players match.'}</li>}
           {hits.map((h, i) => (

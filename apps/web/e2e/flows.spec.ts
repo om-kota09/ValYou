@@ -11,7 +11,7 @@ async function topPlayers(request: APIRequestContext) {
 
 test('overview loads with headline numbers', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /What NBA players are worth/ })).toBeVisible()
   await expect(page.getByText('valyou').filter({ visible: true }).first()).toBeVisible()
   await expect(page.locator('table.data tbody tr').first()).toBeVisible()
   // Every season has a comparison chart: against salary, or against the market estimate.

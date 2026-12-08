@@ -6,18 +6,34 @@ import { ApiError } from '../lib/api'
 
 export function Card({ title, subtitle, actions, children, className }: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={clsx('card p-4 min-w-0', className)}>
+    <section className={clsx('card min-w-0 p-5', className)}>
       {(title || actions) && (
-        <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0">
-            {title && <h2 className="text-[15px] font-semibold leading-tight">{title}</h2>}
-            {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
+        <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 max-w-[68ch]">
+            {title && <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.01em]">{title}</h2>}
+            {subtitle && <p className="mt-1 text-[13px] leading-relaxed text-muted">{subtitle}</p>}
           </div>
           {actions}
         </header>
       )}
       {children}
     </section>
+  )
+}
+
+/** The top of every page: what it shows, one hard fact, and its controls. */
+export function PageHeader({ eyebrow, title, children, fact, actions, below }: { eyebrow?: ReactNode; title: ReactNode; children?: ReactNode; fact?: ReactNode; actions?: ReactNode; below?: ReactNode }) {
+  return (
+    <div className="mb-8 flex flex-col gap-5 border-b border-border pb-8 lg:flex-row lg:items-end lg:justify-between">
+      <div className="min-w-0 max-w-3xl">
+        {eyebrow && <div className="eyebrow enter">{eyebrow}</div>}
+        <h1 className="enter mt-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance sm:text-[38px]">{title}</h1>
+        {children && <p className="enter-2 mt-3 max-w-[62ch] text-[15px] leading-relaxed text-muted">{children}</p>}
+        {fact && <div className="enter-3 mt-3 text-[13px] text-muted">{fact}</div>}
+        {below && <div className="enter-3 relative z-20 mt-5">{below}</div>}
+      </div>
+      {actions && <div className="enter-3 flex flex-wrap items-end gap-3">{actions}</div>}
+    </div>
   )
 }
 
@@ -30,7 +46,7 @@ export function InfoTip({ text, label = 'More information' }: { text: ReactNode;
         </button>
       </Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content sideOffset={6} className="z-50 max-w-xs rounded-md border border-border bg-surface px-3 py-2 text-[13px] leading-snug text-text shadow-lg">
+        <Tooltip.Content sideOffset={6} className="z-50 max-w-xs origin-[var(--radix-tooltip-content-transform-origin)] rounded-md border border-border bg-surface px-3 py-2 text-[13px] leading-snug text-text shadow-[var(--shadow-pop)]">
           {text}
           <Tooltip.Arrow className="fill-[var(--border)]" />
         </Tooltip.Content>
@@ -46,8 +62,8 @@ export function Stat({ label, value, sub, tip, tone }: { label: string; value: R
         {label}
         {tip && <InfoTip text={tip} label={`About ${label}`} />}
       </div>
-      <div className={clsx('tnum mt-1 text-2xl font-semibold leading-tight', tone === 'pos' && 'text-pos', tone === 'neg' && 'text-neg')}>{value}</div>
-      {sub && <div className="tnum mt-0.5 text-[13px] text-muted">{sub}</div>}
+      <div className={clsx('figure mt-1.5 text-[26px] font-medium leading-tight', tone === 'pos' && 'text-pos', tone === 'neg' && 'text-neg')}>{value}</div>
+      {sub && <div className="tnum mt-1 text-[12.5px] leading-snug text-muted">{sub}</div>}
     </div>
   )
 }
@@ -57,7 +73,7 @@ export function Badge({ children, tone = 'neutral', title }: { children: ReactNo
     <span
       title={title}
       className={clsx(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[12px] font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded border px-1.5 py-px text-[11.5px] font-medium whitespace-nowrap',
         tone === 'neutral' && 'border-border bg-surface-2 text-muted',
         tone === 'accent' && 'border-transparent bg-accent-soft text-accent',
         tone === 'warn' && 'border-transparent bg-warn-soft text-warn',
@@ -106,7 +122,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   const msg = error instanceof ApiError ? error.message : error instanceof Error ? error.message : 'Something went wrong.'
   const unreachable = error instanceof ApiError && error.status === 0
   return (
-    <div role="alert" className="flex flex-wrap items-start gap-3 rounded-lg border border-neg/30 bg-neg-soft p-3 text-[14px]">
+    <div role="alert" className="flex flex-wrap items-start gap-3 rounded-md border border-neg/30 bg-neg-soft p-3 text-[14px]">
       <AlertTriangle size={18} className="mt-0.5 text-neg" aria-hidden />
       <div className="min-w-0 flex-1">
         <div className="font-semibold">{unreachable ? 'Cannot reach the ValYou API' : 'Could not load this'}</div>
@@ -123,7 +139,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed border-border p-6 text-center">
+    <div className="rounded-md border border-dashed border-border-strong p-8 text-center">
       <div className="font-semibold">{title}</div>
       {children && <div className="mt-1 text-[14px] text-muted">{children}</div>}
     </div>
@@ -132,7 +148,7 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 
 export function Notice({ tone = 'warn', children }: { tone?: 'warn' | 'info'; children: ReactNode }) {
   return (
-    <div className={clsx('flex items-start gap-2 rounded-lg px-3 py-2 text-[13.5px]', tone === 'warn' ? 'bg-warn-soft text-warn' : 'bg-accent-soft text-accent')}>
+    <div className={clsx('flex items-start gap-2 rounded-md border-l-2 px-3 py-2 text-[13.5px]', tone === 'warn' ? 'border-warn bg-warn-soft text-warn' : 'border-chart-3 bg-surface-2 text-chart-3')}>
       {tone === 'warn' ? <AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden /> : <Info size={15} className="mt-0.5 shrink-0" aria-hidden />}
       <div className="min-w-0 text-text">{children}</div>
     </div>
@@ -141,7 +157,7 @@ export function Notice({ tone = 'warn', children }: { tone?: 'warn' | 'info'; ch
 
 export function Segmented<T extends string>({ options, value, onChange, label }: { options: { value: T; label: string; disabled?: boolean; title?: string }[]; value: T; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-lg border border-border bg-surface-2 p-1">
+    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-0.5 rounded-md border border-border bg-surface-2 p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -150,7 +166,11 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
           disabled={o.disabled}
           title={o.title}
           onClick={() => onChange(o.value)}
-          className={clsx('rounded-md px-2.5 py-1 text-[13px] font-medium', value === o.value ? 'bg-surface text-text shadow-sm ring-1 ring-border' : 'text-muted hover:text-text', o.disabled && 'cursor-not-allowed opacity-50')}
+          className={clsx(
+            'rounded-[5px] px-2.5 py-1.5 text-[13px] font-medium transition-[color,background-color,transform] duration-150 active:scale-[0.97]',
+            value === o.value ? 'bg-surface text-text shadow-[0_1px_2px_rgb(0_0_0/0.08)] ring-1 ring-border' : 'text-muted hover:text-text',
+            o.disabled && 'cursor-not-allowed opacity-50',
+          )}
         >
           {o.label}
         </button>
@@ -171,7 +191,7 @@ export function Avatar({ name, url, size = 44 }: { name: string; url?: string | 
       loading="lazy"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className="shrink-0 rounded-full bg-accent-soft object-cover object-top"
+      className="shrink-0 rounded-full bg-surface-2 object-cover object-top"
       style={{ width: size, height: size }}
     />
   )
@@ -181,7 +201,7 @@ export function Initials({ name, size = 44 }: { name: string; size?: number }) {
   const parts = name.split(' ').filter(Boolean)
   const init = ((parts[0]?.[0] ?? '') + (parts[parts.length - 1]?.[0] ?? '')).toUpperCase()
   return (
-    <div aria-hidden className="flex shrink-0 items-center justify-center rounded-full bg-accent-soft font-semibold text-accent" style={{ width: size, height: size, fontSize: size * 0.36 }}>
+    <div aria-hidden className="flex shrink-0 items-center justify-center rounded-full bg-surface-2 font-semibold text-muted" style={{ width: size, height: size, fontSize: size * 0.36 }}>
       {init}
     </div>
   )

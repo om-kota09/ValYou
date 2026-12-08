@@ -1,6 +1,60 @@
+import { AXIS_TICK } from '../lib/chartStyle'
+import type { ReactNode } from 'react'
 import { Area, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Drivers, HistoryPoint } from '../lib/api'
 import { date, FEATURE_SHORT, money, num } from '../lib/format'
+
+/** The one tooltip look used by every chart. */
+export function ChartTip({ children }: { children: ReactNode }) {
+  return <div className="rounded-md border border-border bg-surface px-3 py-2 text-[12.5px] leading-relaxed shadow-[var(--shadow-pop)]">{children}</div>
+}
+
+
+/**
+ * Salary, estimated value and market estimate on one dollar scale: the 80% value range as a
+ * band, the estimate as a tick, salary and market estimate as markers. Reads at a glance whether
+ * the salary sits inside the plausible range.
+ */
+export function ValueRangeBar({ value, lo, hi, salary, market }: { value: number; lo: number; hi: number; salary: number | null; market: number | null }) {
+  const top = Math.max(hi, salary ?? 0, market ?? 0, 1) * 1.08
+  const at = (x: number) => `${Math.max(0, Math.min(100, (x / top) * 100))}%`
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * top)
+  return (
+    <figure className="m-0" aria-label={`Estimated value ${money(value)}, 80% range ${money(lo)} to ${money(hi)}${salary !== null ? `; salary ${money(salary)}` : ''}${market !== null ? `; market estimate ${money(market)}` : ''}.`}>
+      <div className="relative h-16">
+        <div className="absolute inset-x-0 top-7 h-px bg-border-strong" aria-hidden />
+        <div className="grow-x absolute top-4 h-6 rounded-[3px] bg-chart-1/20 ring-1 ring-inset ring-chart-1/40" style={{ left: at(lo), width: `calc(${at(hi)} - ${at(lo)})` }} aria-hidden />
+        <div className="absolute top-2.5 h-9 w-0.5 -translate-x-1/2 rounded-full bg-chart-1" style={{ left: at(value) }} aria-hidden />
+        {market !== null && (
+          <div className="absolute top-4 h-6 w-0 -translate-x-1/2 border-l-2 border-dashed border-chart-2" style={{ left: at(market) }} aria-hidden />
+        )}
+        {salary !== null && (
+          <div className="absolute top-[22px] h-3 w-3 -translate-x-1/2 rotate-45 rounded-[2px] bg-chart-3 ring-2 ring-surface" style={{ left: at(salary) }} aria-hidden />
+        )}
+        <div className="absolute inset-x-0 bottom-0 flex justify-between font-mono text-[10.5px] text-faint" aria-hidden>
+          {ticks.map((t) => (
+            <span key={t}>{money(t)}</span>
+          ))}
+        </div>
+      </div>
+      <figcaption className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-4 rounded-[2px] bg-chart-1/25 ring-1 ring-inset ring-chart-1/50" aria-hidden /> Estimated value, 80% range
+        </span>
+        {salary !== null && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rotate-45 rounded-[2px] bg-chart-3" aria-hidden /> Reported salary
+          </span>
+        )}
+        {market !== null && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-3 border-l-2 border-dashed border-chart-2" aria-hidden /> Market estimate
+          </span>
+        )}
+      </figcaption>
+    </figure>
+  )
+}
 
 /** Estimate over time with its interval band, actual salary and market estimate. */
 export function HistoryChart({ points, highlightSeason }: { points: HistoryPoint[]; highlightSeason?: string }) {
@@ -17,14 +71,14 @@ export function HistoryChart({ points, highlightSeason }: { points: HistoryPoint
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
           <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
-          <XAxis dataKey="as_of" tick={{ fill: 'var(--muted)', fontSize: 11 }} tickFormatter={(v: string) => (v.includes('start') ? '' : v.slice(0, 7))} minTickGap={24} />
-          <YAxis tickFormatter={(v) => money(v)} tick={{ fill: 'var(--muted)', fontSize: 12 }} width={62} />
+          <XAxis dataKey="as_of" tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: 'var(--border-strong)' }} tickFormatter={(v: string) => (v.includes('start') ? '' : v.slice(0, 7))} minTickGap={24} />
+          <YAxis tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={false} width={62} />
           <Tooltip
             content={({ payload }) => {
               const r = payload?.[0]?.payload as (HistoryPoint & { gap?: boolean }) | undefined
               if (!r || r.gap) return null
               return (
-                <div className="rounded-md border border-border bg-surface px-3 py-2 text-[13px] shadow-lg">
+                <ChartTip>
                   <div className="font-semibold">
                     {date(r.as_of)} · {r.season_id} {r.team}
                   </div>
@@ -37,13 +91,13 @@ export function HistoryChart({ points, highlightSeason }: { points: HistoryPoint
                     {r.games} games, {num(r.minutes, 0)} min season to date
                   </div>
                   {highlightSeason === r.season_id && <div className="text-accent">Selected season</div>}
-                </div>
+                </ChartTip>
               )
             }}
           />
-          <Legend wrapperStyle={{ fontSize: 12 }} />
-          <Area dataKey="band" name="80% range" stroke="none" fill="var(--chart-1)" fillOpacity={0.15} isAnimationActive={false} connectNulls={false} />
-          <Line dataKey="value" name="Estimated value" stroke="var(--chart-1)" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} connectNulls={false} />
+          <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} iconType="plainline" />
+          <Area dataKey="band" name="80% range" stroke="none" fill="var(--chart-1)" fillOpacity={0.14} isAnimationActive={false} connectNulls={false} />
+          <Line dataKey="value" name="Estimated value" stroke="var(--chart-1)" strokeWidth={2} dot={{ r: 1.8, strokeWidth: 0, fill: 'var(--chart-1)' }} isAnimationActive={false} connectNulls={false} />
           <Line dataKey="salary" name="Reported salary" stroke="var(--chart-3)" strokeWidth={2} type="stepAfter" dot={false} isAnimationActive={false} connectNulls={false} />
           <Line dataKey="market_estimate" name="Market estimate" stroke="var(--chart-2)" strokeDasharray="4 3" dot={false} isAnimationActive={false} connectNulls={false} />
         </ComposedChart>
@@ -59,18 +113,18 @@ export function DriverBars({ drivers, format, max = 8 }: { drivers: Drivers; for
   const scale = Math.max(...items.map((i) => Math.abs(i.effect)), Math.abs(rest), 1e-9)
   return (
     <div>
-      <ul className="space-y-1.5">
+      <ul className="space-y-2">
         {items.map((i) => (
           <li key={i.feature} className="grid grid-cols-[minmax(110px,150px)_1fr_72px] items-center gap-2 text-[13px]">
             <span className="truncate" title={i.label}>
               {FEATURE_SHORT[i.feature] ?? i.feature}
               {i.value !== null && <span className="tnum ml-1 text-muted">{Math.abs(i.value) < 2 && i.value % 1 !== 0 ? i.value.toFixed(3) : num(i.value, 1)}</span>}
             </span>
-            <span className="relative h-3 rounded bg-surface-2" aria-hidden>
-              <span className="absolute top-0 h-3 w-px bg-border" style={{ left: '50%' }} />
+            <span className="relative h-2.5 rounded-sm bg-surface-2" aria-hidden>
+              <span className="absolute -top-1 bottom-[-4px] w-px bg-border-strong" style={{ left: '50%' }} />
               <span
-                className={`absolute top-0 h-3 rounded ${i.effect >= 0 ? 'bg-pos' : 'bg-neg'}`}
-                style={{ left: i.effect >= 0 ? '50%' : `${50 - (Math.abs(i.effect) / scale) * 50}%`, width: `${(Math.abs(i.effect) / scale) * 50}%`, opacity: 0.75 }}
+                className={`absolute top-0 h-2.5 rounded-sm ${i.effect >= 0 ? 'bg-pos' : 'bg-neg'}`}
+                style={{ left: i.effect >= 0 ? '50%' : `${50 - (Math.abs(i.effect) / scale) * 50}%`, width: `${(Math.abs(i.effect) / scale) * 50}%`, opacity: 0.8 }}
               />
             </span>
             <span className="tnum text-right">{(i.effect >= 0 ? '+' : '−') + format(Math.abs(i.effect))}</span>

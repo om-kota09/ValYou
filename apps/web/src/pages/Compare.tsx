@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ErrorBar, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useMeta } from '../lib/meta'
 import { PlayerSearch } from '../components/PlayerSearch'
-import { Card, Delta, ErrorState, Loading, Notice, Segmented } from '../components/ui'
+import { Card, Delta, ErrorState, Loading, Notice, PageHeader, Segmented } from '../components/ui'
 import { apiGet, type PlayersResponse, type Valuation } from '../lib/api'
 import { date, money, num, pct, WINDOW_LABELS } from '../lib/format'
 
@@ -78,10 +78,9 @@ export default function Compare() {
   ]
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-[22px] font-semibold tracking-tight">Compare</h1>
-        <p className="text-[14px] text-muted">Two to four players on the same season, cutoff, window and model versions.</p>
-      </div>
+      <PageHeader eyebrow="Compare" title="Compare players side by side">
+        Two to four players on the same season, cutoff, observation window and model versions.
+      </PageHeader>
       <Card>
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[220px] flex-1">

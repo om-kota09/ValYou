@@ -38,3 +38,4 @@ data/real/
 data/bench/
 *.db-wal
 *.db-shm
+.claude/

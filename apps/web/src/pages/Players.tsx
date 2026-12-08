@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMeta } from '../lib/meta'
 import { SeasonPicker } from '../components/SeasonPicker'
-import { Avatar, Badge, Card, Delta, Empty, ErrorState, Loading } from '../components/ui'
+import { Avatar, Badge, Card, Delta, Empty, ErrorState, Loading, PageHeader } from '../components/ui'
 import { apiGet, type PlayersResponse } from '../lib/api'
 import { date, money, num, pct } from '../lib/format'
 
@@ -70,10 +70,9 @@ export default function Players() {
   }
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-[22px] font-semibold tracking-tight">Players</h1>
-        <p className="text-[14px] text-muted">Every player in the season's reference pool. Filters live in the URL, so refresh and back navigation keep your view.</p>
-      </div>
+      <PageHeader eyebrow="Players" title="Every player in the league pool">
+        Search, filter and sort the season&apos;s reference pool by estimated value, salary or surplus. Filters live in the URL, so a refresh or the back button keeps your view.
+      </PageHeader>
       <Card>
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[200px] flex-1">

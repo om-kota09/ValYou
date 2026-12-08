@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Lock, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { useMeta } from '../lib/meta'
-import { Badge, Card, Empty, ErrorState, Loading, Notice } from '../components/ui'
+import { Badge, Card, Empty, ErrorState, Loading, Notice, PageHeader } from '../components/ui'
 import { apiGet, apiPost, apiUpload, type Job } from '../lib/api'
 import { date, money, num, pct } from '../lib/format'
 
@@ -324,10 +324,9 @@ export default function ModelsData() {
   const champs = models.data?.runs.filter((r) => r.is_champion) ?? []
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-[22px] font-semibold tracking-tight">Models & Data</h1>
-        <p className="text-[14px] text-muted">What was trained, on what, how it was evaluated, and what it cannot see. There is no ground-truth "fair salary": models are evaluated against their observable targets, and the dollar mapping through transparency and sensitivity.</p>
-      </div>
+      <PageHeader eyebrow="Methods" title="Models & Data">
+        What was trained, on what data, how it was evaluated, and what it cannot see. There is no ground-truth &ldquo;fair salary&rdquo;: each model is scored against an observable target, and the dollar mapping is shown openly with its sensitivity.
+      </PageHeader>
       {models.isError && <ErrorState error={models.error} onRetry={() => models.refetch()} />}
       {!models.data && models.isLoading && <Loading rows={8} />}
       {models.data && (

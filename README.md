@@ -10,7 +10,7 @@ Live: https://valyou-1027048341798.us-central1.run.app
 Every number is computed as of a cutoff date, using only games played up to then, and comes with an
 80% interval and a breakdown of what drove it.
 
-![Overview: estimated value against reported salary for the 2025-26 season](docs/images/overview.png)
+![Overview: estimated value against reported salary for the 2026-27 season so far](docs/images/overview.png)
 
 <table>
   <tr>
@@ -81,8 +81,8 @@ in [DECISIONS.md](DECISIONS.md).
 
 Box scores from NocturneBear/NBA-Data-2010-2024 (2010-11 to 2023-24), RAPTOR ratings from
 FiveThirtyEight (CC BY 4.0, through 2021-22) and salaries from erikgregorywebb/datasets (through
-2019-20). With a Kaggle API token the app also pulls 2024-25 and 2025-26 box scores, salaries from
-2020-21 on, and accolades. Off-season moves come from Wikipedia and player photos from Wikimedia
+2019-20). With a Kaggle API token the app also pulls box scores from 2024-25 through the current
+season, salaries from 2020-21 on (contracted amounts for the current season), and accolades. Off-season moves come from Wikipedia and player photos from Wikimedia
 Commons. Raw files are downloaded at build time and never committed; every file's hash is recorded,
 and the hashes together form the `data_version` shown in the app. See
 [DATA_SOURCES.md](DATA_SOURCES.md) for coverage, licenses and known data problems.

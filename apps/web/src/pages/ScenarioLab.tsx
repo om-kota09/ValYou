@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useMeta } from '../lib/meta'
 import { PlayerSearch } from '../components/PlayerSearch'
-import { Badge, Card, Delta, Empty, ErrorState, InfoTip, Loading, Notice, Segmented, Spinner, Stat } from '../components/ui'
+import { Badge, Card, Delta, Empty, ErrorState, InfoTip, Loading, Notice, PageHeader, Segmented, Spinner, Stat } from '../components/ui'
 import { apiGet, apiPost, type Job, type SimulationResult, type Valuation } from '../lib/api'
 import { date, money, num, pct } from '../lib/format'
 
@@ -108,10 +108,9 @@ export default function ScenarioLab() {
   const upd = (patch: Partial<Controls>) => setC((x) => ({ ...x, ...patch }))
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-[22px] font-semibold tracking-tight">Scenario Lab</h1>
-        <p className="text-[14px] text-muted">Change a player's role, workload, availability or team and propagate model uncertainty. Scenarios are assumption-driven: they are not bids, coaching opinions or causal counterfactuals.</p>
-      </div>
+      <PageHeader eyebrow="Scenario Lab" title="What a player is worth in a different role">
+        Change a player&apos;s minutes, availability, role or team and carry the model&apos;s uncertainty through to the dollar value. Scenarios follow your assumptions: they are not bids, coaching opinions or causal estimates.
+      </PageHeader>
       <div className="grid gap-5 xl:grid-cols-[380px_1fr]">
         <Card title="Assumptions" subtitle="Baseline comes from the model at the cutoff; edit to explore.">
           <div className="space-y-4">

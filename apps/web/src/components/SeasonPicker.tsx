@@ -7,6 +7,10 @@ export function SeasonPicker({ meta, season, asOf, onChange, showDate = true }: 
   const did = useId()
   const s = meta.seasons.find((x) => x.id === season)
   const dates = s?.snapshot_dates ?? []
+  // A season's last date is its last game in the data. Regular seasons end in April, so a
+  // last game from October to March means the season is still being played.
+  const endMonth = s ? Number(s.end.slice(5, 7)) : 4
+  const lastLabel = endMonth >= 10 || endMonth <= 3 ? ' (latest games)' : ' (season end)'
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div>
@@ -31,7 +35,7 @@ export function SeasonPicker({ meta, season, asOf, onChange, showDate = true }: 
             {dates.map((d, i) => (
               <option key={d} value={d}>
                 {date(d)}
-                {i === dates.length - 1 ? ' (season end)' : ''}
+                {i === dates.length - 1 ? lastLabel : ''}
               </option>
             ))}
           </select>
