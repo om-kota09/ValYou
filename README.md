@@ -141,6 +141,11 @@ make lint    # ruff, oxlint and TypeScript
 make e2e     # Playwright; needs the API, worker and web app running
 ```
 
+`backend/benchmarks/first_profile_load.py` times the first player-profile load after the API starts,
+with and without the startup cache warm-up. On the 2010-11 to 2023-24 snapshot it went from 6.8 s to
+1.1 s on a Windows laptop; the raw timings are in
+[docs/benchmarks/first-profile-load.json](docs/benchmarks/first-profile-load.json).
+
 Set `VALYOU_TEST_DATABASE_URL` to run the backend suite against PostgreSQL.
 
 ## Limitations

@@ -1,0 +1,165 @@
+{
+  "measured_at": "2026-12-07T23:37:52+00:00",
+  "what": "First player-profile load in a fresh API process: the five requests the profile page sends, timed one after another in-process (no network). 'cold' starts with VALYOU_WARM_CACHES=false; 'warm' starts with it on and waits for /health/warm first.",
+  "target": {
+    "player_id": 1148,
+    "name": "Shai Gilgeous-Alexander",
+    "season": "2023-24",
+    "as_of": "2024-04-14",
+    "data_version": "9bb06c9de494"
+  },
+  "trials_per_mode": 5,
+  "machine": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+    "python": "3.11.16"
+  },
+  "results": {
+    "cold": {
+      "median_valuation_s": 6.334,
+      "median_profile_total_s": 6.819,
+      "median_warmup_s": 0.0,
+      "median_repeat_valuation_s": 0.828,
+      "trials": [
+        {
+          "startup_s": 4.823317500005942,
+          "warmup_s": 0.0,
+          "requests_s": {
+            "meta": 0.3232852999935858,
+            "player": 0.2418883999926038,
+            "valuation": 6.138455699954648,
+            "history": 0.03516470000613481,
+            "game_logs": 0.08060680003836751
+          },
+          "profile_total_s": 6.8194008999853395,
+          "repeat_valuation_s": 1.4168811999843456
+        },
+        {
+          "startup_s": 7.588174899981823,
+          "warmup_s": 0.0,
+          "requests_s": {
+            "meta": 0.23105920001398772,
+            "player": 0.0551913000526838,
+            "valuation": 6.19970400002785,
+            "history": 0.028645699960179627,
+            "game_logs": 0.063839900016319
+          },
+          "profile_total_s": 6.57844010007102,
+          "repeat_valuation_s": 0.8282761000446044
+        },
+        {
+          "startup_s": 4.334924799972214,
+          "warmup_s": 0.0,
+          "requests_s": {
+            "meta": 0.23761300003388897,
+            "player": 0.05733490001875907,
+            "valuation": 6.567855600034818,
+            "history": 0.02980090002529323,
+            "game_logs": 0.07318170001963153
+          },
+          "profile_total_s": 6.965786100132391,
+          "repeat_valuation_s": 0.8692067999509163
+        },
+        {
+          "startup_s": 4.6347661999752745,
+          "warmup_s": 0.0,
+          "requests_s": {
+            "meta": 0.2664414999890141,
+            "player": 0.0847084000124596,
+            "valuation": 7.000268700008746,
+            "history": 0.027048700023442507,
+            "game_logs": 0.05907029996160418
+          },
+          "profile_total_s": 7.437537599995267,
+          "repeat_valuation_s": 0.6910036000190303
+        },
+        {
+          "startup_s": 4.772311299981084,
+          "warmup_s": 0.0,
+          "requests_s": {
+            "meta": 0.23601650004275143,
+            "player": 0.07263140002032742,
+            "valuation": 6.3340394999831915,
+            "history": 0.027872600010596216,
+            "game_logs": 0.06564179999986663
+          },
+          "profile_total_s": 6.736201800056733,
+          "repeat_valuation_s": 0.7333122999989428
+        }
+      ]
+    },
+    "warm": {
+      "median_valuation_s": 0.859,
+      "median_profile_total_s": 1.123,
+      "median_warmup_s": 5.971,
+      "median_repeat_valuation_s": 0.676,
+      "trials": [
+        {
+          "startup_s": 4.134095899993554,
+          "warmup_s": 6.735160500044003,
+          "requests_s": {
+            "meta": 0.07048310001846403,
+            "player": 0.0586909000412561,
+            "valuation": 0.9210155000328086,
+            "history": 0.02593130001332611,
+            "game_logs": 0.05828779999865219
+          },
+          "profile_total_s": 1.134408600104507,
+          "repeat_valuation_s": 0.6759910000255331
+        },
+        {
+          "startup_s": 4.159793899976648,
+          "warmup_s": 5.680556499981321,
+          "requests_s": {
+            "meta": 0.06815339997410774,
+            "player": 0.05485879996558651,
+            "valuation": 0.8610384999774396,
+            "history": 0.05315410002367571,
+            "game_logs": 0.08598129998426884
+          },
+          "profile_total_s": 1.1231860999250785,
+          "repeat_valuation_s": 0.6347212999826297
+        },
+        {
+          "startup_s": 4.053521800029557,
+          "warmup_s": 5.971342499949969,
+          "requests_s": {
+            "meta": 0.10505779995582998,
+            "player": 0.0722053999779746,
+            "valuation": 0.7451149999978952,
+            "history": 0.029431600007228553,
+            "game_logs": 0.07769340003142133
+          },
+          "profile_total_s": 1.0295031999703497,
+          "repeat_valuation_s": 0.6405544999870472
+        },
+        {
+          "startup_s": 3.9635275999899022,
+          "warmup_s": 5.907946299994364,
+          "requests_s": {
+            "meta": 0.06620669999392703,
+            "player": 0.0571514000184834,
+            "valuation": 0.7397459000349045,
+            "history": 0.03768890001811087,
+            "game_logs": 0.0937800999963656
+          },
+          "profile_total_s": 0.9945730000617914,
+          "repeat_valuation_s": 0.7492960999952629
+        },
+        {
+          "startup_s": 4.702752500015777,
+          "warmup_s": 6.818564699962735,
+          "requests_s": {
+            "meta": 0.07612240000162274,
+            "player": 0.06313790002604946,
+            "valuation": 0.858757300011348,
+            "history": 0.04635769996093586,
+            "game_logs": 0.11993470002198592
+          },
+          "profile_total_s": 1.164310000021942,
+          "repeat_valuation_s": 0.778560699953232
+        }
+      ]
+    }
+  }
+}

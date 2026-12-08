@@ -115,7 +115,12 @@ estimate". It is labeled as that gap and never called surplus, so the four outpu
 
 **D27. Warm caches in a background thread at API start.** The first valuation request used to load
 the box-score cache, shrinkage parameters and both model artifacts (3.4 s). The API now loads them
-right after startup without blocking readiness, so the first profile answers in about 0.2 s.
+right after startup without blocking readiness. `backend/benchmarks/first_profile_load.py` measures
+this on the 2010-11 to 2023-24 snapshot: on a Windows laptop the first profile load in a fresh process
+took 6.8 s without warm-up and 1.1 s with it (median of 5; valuation request 6.3 s and 0.86 s), and a
+repeat valuation takes 0.68 s, so the first visitor no longer waits longer than later ones. Results:
+`docs/benchmarks/first-profile-load.json`. (The 3.4 s and about 0.2 s first noted here were measured on
+a different machine and are not reproduced by the script.)
 Failures are logged and ignored (for example before the first ingestion). Tests turn it off with
 `VALYOU_WARM_CACHES=false`.
 
