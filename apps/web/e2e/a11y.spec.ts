@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 // Every main page, checked against WCAG 2.1 A and AA rules. Serious and critical findings fail.
-const PAGES = ['/', '/players', '/compare', '/scenario', '/models']
+const PAGES = ['/', '/players', '/compare', '/scenario', '/models', '/nfl', '/nfl/players', '/nfl/models']
 
 async function seriousViolations(page: Page): Promise<string[]> {
   await page.waitForLoadState('networkidle')
@@ -31,10 +31,20 @@ test('no serious accessibility violations on a player profile', async ({ page, r
 })
 
 test('no serious accessibility violations in the dark theme', async ({ page }) => {
+  test.setTimeout(PAGES.length * 20_000)
   await page.emulateMedia({ colorScheme: 'dark' })
   for (const path of PAGES) {
     await page.goto(path)
     await expect(page.locator('main h1').first()).toBeVisible()
     expect(await seriousViolations(page)).toEqual([])
   }
+})
+
+test('no serious accessibility violations on an NFL player profile', async ({ page, request }) => {
+  const meta = await (await request.get('/api/v1/nfl/meta')).json()
+  test.skip(!meta.available, 'no NFL build on this server')
+  const r = await request.get(`/api/v1/nfl/players?season=${meta.default_season}&page_size=1`)
+  await page.goto(`/nfl/players/${(await r.json()).items[0].id}`)
+  await expect(page.getByText(/Season by season/)).toBeVisible()
+  expect(await seriousViolations(page)).toEqual([])
 })

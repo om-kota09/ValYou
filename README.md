@@ -36,6 +36,9 @@ Every number is computed as of a cutoff date, using only games played up to then
   the player's value and the team's point margin, with teammates' minutes adjusted to make room.
 - Off-season: trades, signings and other moves for the upcoming season, pulled from Wikipedia.
 - Models & Data: model metrics, backtests, interval coverage and data-quality issues.
+- NFL (switch leagues in the header): every player since 2013 with his cap hit and a market
+  estimate, and a value for quarterbacks, running backs, receivers and tight ends. See
+  [NFL](#nfl) below.
 
 ## How it works
 
@@ -87,6 +90,24 @@ Commons. Raw files are downloaded at build time and never committed; every file'
 and the hashes together form the `data_version` shown in the app. See
 [DATA_SOURCES.md](DATA_SOURCES.md) for coverage, licenses and known data problems.
 
+## NFL
+
+The NFL side is a separate, smaller pipeline (`backend/src/valyou/nfl`, `valyou nfl-build`) that reads
+nflverse's play data and OverTheCap's cap numbers for 2013 to the current week.
+
+- Value: expected points added (EPA) per credited play, shrunk toward the position mean by an
+  amount fitted from odd-week against even-week reliability, minus a replacement level set by the
+  backups beyond each position's starter count. Each position's real cap spending is then split by
+  those points above replacement, with an 80% range from play-to-play noise. EPA only credits the
+  passer, the ball carrier and the target, so only QB, RB, WR and TE get a value.
+- Market estimate: a LightGBM quantile model of cap share from the previous season's snaps and stats,
+  position group, age and draft slot, for every position. Tested on 2024-2025 after training on
+  2014-2023, its mean error is 0.52% of the cap against 1.18% for the position-group average, and
+  78% of test cap hits fall inside its 80% range.
+
+Play data is CC BY 4.0 from nflverse; OverTheCap's contract file has no stated licence, so it is
+downloaded at build time and never committed. See DECISIONS.md D35 and DATA_SOURCES.md.
+
 ## Stack
 
 - Backend: Python 3.11, FastAPI, SQLAlchemy and Alembic, scikit-learn, LightGBM, optional PyTorch.
@@ -126,6 +147,9 @@ make worker       # background jobs, needed for Scenario Lab
 make web          # app on http://localhost:5173
 ```
 
+For the NFL pages, run `cd backend && uv run valyou nfl-build` after bootstrap (a few minutes;
+it downloads about 45 nflverse files).
+
 To try it offline, `make demo` builds a fictional league in about two minutes; then run
 `make demo-api`, `make demo-worker` and `make web`.
 
@@ -154,3 +178,7 @@ RAPTOR stops after 2021-22, so the contribution model has no newer labels to tra
 play-by-play or lineup data, so impact comes from box scores only. Salaries are one figure per
 season, with no contract length, guarantees or options. Values for a season assume the league's
 payroll is split linearly by PAR; the app also shows a concave split as a sensitivity check.
+
+For the NFL, EPA does not measure blocking, coverage or pass rush, so linemen, defenders and
+specialists have no value, and a receiver's EPA still carries his quarterback's and scheme's
+influence. Cap hits include signing-bonus proration, so they are not cash paid that year.

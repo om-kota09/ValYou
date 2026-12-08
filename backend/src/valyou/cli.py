@@ -92,6 +92,18 @@ def coverage_by_cutoff() -> None:
     typer.echo(f"wrote {out}")
 
 
+@app.command("nfl-build")
+def nfl_build(refresh: bool = typer.Option(False, help="Re-download nflverse files even if cached.")) -> None:
+    """Fetch nflverse and OverTheCap data, fit the NFL models and store NFL valuations."""
+    _log()
+    init_db()
+    from valyou.db.session import session_scope
+    from valyou.nfl.build import build
+
+    with session_scope() as s:
+        typer.echo(json.dumps(build(s, refresh=refresh, progress=_progress), default=str))
+
+
 @app.command()
 def bootstrap() -> None:
     """init-db + ingest + train + snapshots (first-time setup)."""

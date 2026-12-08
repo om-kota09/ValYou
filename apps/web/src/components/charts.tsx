@@ -15,12 +15,12 @@ export function ChartTip({ children }: { children: ReactNode }) {
  * band, the estimate as a tick, salary and market estimate as markers. Reads at a glance whether
  * the salary sits inside the plausible range.
  */
-export function ValueRangeBar({ value, lo, hi, salary, market }: { value: number; lo: number; hi: number; salary: number | null; market: number | null }) {
+export function ValueRangeBar({ value, lo, hi, salary, market, salaryLabel = 'Reported salary' }: { value: number; lo: number; hi: number; salary: number | null; market: number | null; salaryLabel?: string }) {
   const top = Math.max(hi, salary ?? 0, market ?? 0, 1) * 1.08
   const at = (x: number) => `${Math.max(0, Math.min(100, (x / top) * 100))}%`
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * top)
   return (
-    <figure className="m-0" aria-label={`Estimated value ${money(value)}, 80% range ${money(lo)} to ${money(hi)}${salary !== null ? `; salary ${money(salary)}` : ''}${market !== null ? `; market estimate ${money(market)}` : ''}.`}>
+    <figure className="m-0" aria-label={`Estimated value ${money(value)}, 80% range ${money(lo)} to ${money(hi)}${salary !== null ? `; ${salaryLabel.toLowerCase()} ${money(salary)}` : ''}${market !== null ? `; market estimate ${money(market)}` : ''}.`}>
       <div className="relative h-16">
         <div className="absolute inset-x-0 top-7 h-px bg-border-strong" aria-hidden />
         <div className="grow-x absolute top-4 h-6 rounded-[3px] bg-chart-1/20 ring-1 ring-inset ring-chart-1/40" style={{ left: at(lo), width: `calc(${at(hi)} - ${at(lo)})` }} aria-hidden />
@@ -43,7 +43,7 @@ export function ValueRangeBar({ value, lo, hi, salary, market }: { value: number
         </span>
         {salary !== null && (
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rotate-45 rounded-[2px] bg-chart-3" aria-hidden /> Reported salary
+            <span className="h-2.5 w-2.5 rotate-45 rounded-[2px] bg-chart-3" aria-hidden /> {salaryLabel}
           </span>
         )}
         {market !== null && (

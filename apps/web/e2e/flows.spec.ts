@@ -69,3 +69,22 @@ test('models and data page shows the champion and coverage', async ({ page }) =>
   await expect(page.getByText(/champion/i).first()).toBeVisible()
   await page.screenshot({ path: 'e2e/out/models.png', fullPage: true })
 })
+
+test('the league switch opens the NFL pages, with or without NFL data', async ({ page, request }) => {
+  const meta = await (await request.get('/api/v1/nfl/meta')).json()
+  await page.goto('/')
+  await page.getByRole('group', { name: 'League' }).getByRole('link', { name: 'NFL' }).click()
+  await expect(page).toHaveURL(/\/nfl$/)
+  if (!meta.available) {
+    // The demo build has no NFL data: every NFL page says so instead of failing.
+    await expect(page.getByRole('heading', { level: 1, name: /NFL data is not loaded/ })).toBeVisible()
+    await page.goto('/nfl/models')
+    await expect(page.getByRole('heading', { level: 1, name: /NFL data is not loaded/ })).toBeVisible()
+    return
+  }
+  await expect(page.getByRole('heading', { level: 1, name: /What NFL players are worth/ })).toBeVisible()
+  await page.goto('/nfl/players')
+  await page.locator('table.data tbody a').first().click()
+  await expect(page).toHaveURL(/\/nfl\/players\//)
+  await expect(page.getByText(/Season by season/)).toBeVisible()
+})

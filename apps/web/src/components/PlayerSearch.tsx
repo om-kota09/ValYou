@@ -3,7 +3,7 @@ import { Search } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { apiGet } from '../lib/api'
 
-interface Hit {
+interface NbaHit {
   id: number
   name: string
   first_season: string | null
@@ -11,7 +11,22 @@ interface Hit {
   is_synthetic: boolean
 }
 
-export function PlayerSearch({ onSelect, placeholder = 'Search players…', autoFocus, exclude = [], compact = false }: { onSelect: (h: Hit) => void; placeholder?: string; autoFocus?: boolean; exclude?: number[]; compact?: boolean }) {
+interface NflHit {
+  id: string
+  name: string
+  position: string | null
+  team: string | null
+}
+
+type Hit = NbaHit | NflHit
+type Common = { placeholder?: string; autoFocus?: boolean; compact?: boolean }
+type Props = (Common & { league?: 'nba'; onSelect: (h: NbaHit) => void; exclude?: number[] }) | (Common & { league: 'nfl'; onSelect: (h: NflHit) => void; exclude?: string[] })
+
+export function PlayerSearch(props: Props) {
+  const { placeholder = 'Search players…', autoFocus, compact = false } = props
+  const league = props.league ?? 'nba'
+  const exclude = (props.exclude ?? []) as (number | string)[]
+  const onSelect = props.onSelect as (h: Hit) => void
   const [q, setQ] = useState('')
   const [debounced, setDebounced] = useState('')
   const [open, setOpen] = useState(false)
@@ -36,8 +51,8 @@ export function PlayerSearch({ onSelect, placeholder = 'Search players…', auto
     return () => clearTimeout(t)
   }, [q])
   const { data, isFetching, isError } = useQuery({
-    queryKey: ['search', debounced],
-    queryFn: ({ signal }) => apiGet<Hit[]>('/players/search', { q: debounced, limit: 10 }, signal),
+    queryKey: ['search', league, debounced],
+    queryFn: ({ signal }) => (league === 'nfl' ? apiGet<Hit[]>('/nfl/search', { q: debounced }, signal) : apiGet<Hit[]>('/players/search', { q: debounced, limit: 10 }, signal)),
     enabled: debounced.length >= 2,
   })
   const hits = (data ?? []).filter((h) => !exclude.includes(h.id))
@@ -117,7 +132,7 @@ export function PlayerSearch({ onSelect, placeholder = 'Search players…', auto
             >
               <span className="truncate font-medium">{h.name}</span>
               <span className="tnum shrink-0 text-[12px] text-muted">
-                {h.first_season?.slice(0, 4)}–{h.last_season?.slice(0, 4)}
+                {'position' in h ? [h.position, h.team].filter(Boolean).join(' · ') : `${h.first_season?.slice(0, 4)}–${h.last_season?.slice(0, 4)}`}
               </span>
             </li>
           ))}

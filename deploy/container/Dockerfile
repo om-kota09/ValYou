@@ -39,6 +39,7 @@ ENV PATH="/app/backend/.venv/bin:$PATH" \
 RUN --mount=type=secret,id=kaggle,uid=1000 \
     mkdir -p /app/data /app/models/artifacts \
     && VALYOU_KAGGLE_API_TOKEN="$(cat /run/secrets/kaggle 2>/dev/null || true)" valyou bootstrap \
+    && (valyou nfl-build || echo "NFL build skipped: the NFL pages will say the data is not loaded") \
     && rm -rf /app/data/raw  # downloads are only needed for ingestion; a smaller image starts faster
 COPY --from=web --chown=valyou /web/dist /app/web
 COPY --chown=valyou deploy/container/nginx.conf /app/nginx.conf

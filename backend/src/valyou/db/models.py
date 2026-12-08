@@ -489,3 +489,78 @@ class ValuationPool(Base):
     __table_args__ = (
         UniqueConstraint("season_id", "as_of", "model_run_id", "data_version", name="uq_valuation_pool"),
     )
+
+
+# --- NFL ---------------------------------------------------------------------------------------
+# Separate tables: the NFL build reads nflverse and OverTheCap files and never touches NBA rows.
+
+
+class NflPlayer(Base):
+    __tablename__ = "nfl_players"
+    gsis_id: Mapped[str] = mapped_column(String(16), primary_key=True)  # NFL Game Statistics id
+    name: Mapped[str] = mapped_column(String(128), index=True)
+    position: Mapped[str | None] = mapped_column(String(8))
+    position_group: Mapped[str | None] = mapped_column(String(8))
+    birth_date: Mapped[date | None] = mapped_column(Date)
+    draft_year: Mapped[int | None] = mapped_column(Integer)
+    draft_round: Mapped[int | None] = mapped_column(Integer)
+    draft_pick: Mapped[int | None] = mapped_column(Integer)
+    latest_team: Mapped[str | None] = mapped_column(String(8))
+    contract: Mapped[dict | None] = mapped_column(JSON)  # latest OverTheCap contract summary
+
+
+class NflPlayerSeason(Base):
+    """Regular-season totals for one player and season, with snaps and the OverTheCap cap number."""
+
+    __tablename__ = "nfl_player_seasons"
+    __table_args__ = (UniqueConstraint("gsis_id", "season", name="uq_nfl_player_season"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    gsis_id: Mapped[str] = mapped_column(ForeignKey("nfl_players.gsis_id"), index=True)
+    season: Mapped[int] = mapped_column(Integer, index=True)
+    team: Mapped[str | None] = mapped_column(String(8))
+    position: Mapped[str | None] = mapped_column(String(8))
+    games: Mapped[int] = mapped_column(Integer, default=0)
+    plays: Mapped[float] = mapped_column(Float, default=0.0)  # credited plays (valued positions)
+    epa: Mapped[float | None] = mapped_column(Float)  # EPA on those plays
+    offense_snaps: Mapped[float | None] = mapped_column(Float)
+    defense_snaps: Mapped[float | None] = mapped_column(Float)
+    st_snaps: Mapped[float | None] = mapped_column(Float)
+    offense_share: Mapped[float | None] = mapped_column(Float)  # of the team's offensive snaps
+    defense_share: Mapped[float | None] = mapped_column(Float)
+    cap_number: Mapped[float | None] = mapped_column(Float)  # dollars
+    stats: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class NflValuation(Base):
+    __tablename__ = "nfl_valuations"
+    __table_args__ = (UniqueConstraint("build_id", "gsis_id", "season", name="uq_nfl_valuation"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    build_id: Mapped[int] = mapped_column(ForeignKey("nfl_builds.id"), index=True)
+    gsis_id: Mapped[str] = mapped_column(ForeignKey("nfl_players.gsis_id"), index=True)
+    season: Mapped[int] = mapped_column(Integer, index=True)
+    position: Mapped[str | None] = mapped_column(String(8))
+    in_pool: Mapped[bool] = mapped_column(Boolean, default=False)  # valued by EPA this season
+    epa_per_play: Mapped[float | None] = mapped_column(Float)
+    shrunk_epa_per_play: Mapped[float | None] = mapped_column(Float)
+    par: Mapped[float | None] = mapped_column(Float)  # points above replacement, season pace
+    par_lo: Mapped[float | None] = mapped_column(Float)
+    par_hi: Mapped[float | None] = mapped_column(Float)
+    value: Mapped[float | None] = mapped_column(Float)
+    value_lo: Mapped[float | None] = mapped_column(Float)
+    value_hi: Mapped[float | None] = mapped_column(Float)
+    market_estimate: Mapped[float | None] = mapped_column(Float)
+    market_lo: Mapped[float | None] = mapped_column(Float)
+    market_hi: Mapped[float | None] = mapped_column(Float)
+
+
+class NflBuild(Base):
+    """One NFL build: data version, fitted rules and model evaluation. The latest row is served."""
+
+    __tablename__ = "nfl_builds"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    data_version: Mapped[str] = mapped_column(String(32))
+    latest_season: Mapped[int] = mapped_column(Integer)
+    latest_week: Mapped[int | None] = mapped_column(Integer)
+    sources: Mapped[list] = mapped_column(JSON, default=list)
+    metrics: Mapped[dict] = mapped_column(JSON, default=dict)

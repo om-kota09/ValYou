@@ -21,6 +21,17 @@ export function Card({ title, subtitle, actions, children, className }: { title?
   )
 }
 
+/** One headline figure in a row of figures that share a ruled strip. */
+export function Kpi({ label, children, sub }: { label: string; children: ReactNode; sub?: ReactNode }) {
+  return (
+    <div className="min-w-0 border-border py-4 sm:px-5 sm:first:pl-0 sm:[&:not(:first-child)]:border-l">
+      <div className="label">{label}</div>
+      <div className="mt-2 truncate text-[22px] font-medium leading-tight tracking-[-0.02em]">{children}</div>
+      {sub && <div className="mt-1 truncate text-[12.5px] text-muted">{sub}</div>}
+    </div>
+  )
+}
+
 /** The top of every page: what it shows, one hard fact, and its controls. */
 export function PageHeader({ eyebrow, title, children, fact, actions, below }: { eyebrow?: ReactNode; title: ReactNode; children?: ReactNode; fact?: ReactNode; actions?: ReactNode; below?: ReactNode }) {
   return (

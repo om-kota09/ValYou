@@ -10,6 +10,10 @@ const Overview = lazy(() => import('./pages/Overview'))
 const PlayerProfile = lazy(() => import('./pages/PlayerProfile'))
 const Players = lazy(() => import('./pages/Players'))
 const ScenarioLab = lazy(() => import('./pages/ScenarioLab'))
+const NflOverview = lazy(() => import('./pages/nfl/NflOverview'))
+const NflPlayers = lazy(() => import('./pages/nfl/NflPlayers'))
+const NflPlayer = lazy(() => import('./pages/nfl/NflPlayer'))
+const NflModels = lazy(() => import('./pages/nfl/NflModels'))
 
 const TITLES: Record<string, string> = {
   '/': 'Overview',
@@ -17,12 +21,15 @@ const TITLES: Record<string, string> = {
   '/compare': 'Compare',
   '/scenario': 'Scenario Lab',
   '/models': 'Models & Data',
+  '/nfl': 'NFL Overview',
+  '/nfl/players': 'NFL Players',
+  '/nfl/models': 'NFL Models & Data',
 }
 
 export default function App() {
   const loc = useLocation()
   useEffect(() => {
-    const t = TITLES[loc.pathname]
+    const t = TITLES[loc.pathname] ?? (loc.pathname.startsWith('/nfl/players/') ? 'NFL Player' : loc.pathname.startsWith('/players/') ? 'Player' : undefined)
     if (t) document.title = `${t} · ValYou`
   }, [loc.pathname])
   return (
@@ -36,6 +43,10 @@ export default function App() {
         <Route path="/compare" element={<Compare />} />
         <Route path="/scenario" element={<ScenarioLab />} />
         <Route path="/models" element={<ModelsData />} />
+        <Route path="/nfl" element={<NflOverview />} />
+        <Route path="/nfl/players" element={<NflPlayers />} />
+        <Route path="/nfl/players/:id" element={<NflPlayer />} />
+        <Route path="/nfl/models" element={<NflModels />} />
         <Route path="*" element={<div className="card p-6">Page not found.</div>} />
       </Routes>
       </Suspense>

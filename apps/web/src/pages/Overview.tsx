@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { type ReactNode, useId } from 'react'
+import { useId } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CartesianGrid, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
 import { useMeta } from '../lib/meta'
@@ -7,7 +7,7 @@ import { PlayerSearch } from '../components/PlayerSearch'
 import { SeasonPicker } from '../components/SeasonPicker'
 import { ChartTip } from '../components/charts'
 import { AXIS_TICK } from '../lib/chartStyle'
-import { Badge, Card, Delta, Empty, ErrorState, InfoTip, Loading, Notice, PageHeader } from '../components/ui'
+import { Badge, Card, Delta, Empty, ErrorState, InfoTip, Kpi, Loading, Notice, PageHeader } from '../components/ui'
 import { apiGet } from '../lib/api'
 import { date, money } from '../lib/format'
 
@@ -107,16 +107,6 @@ function ContractTable({ rows, caption, basis }: { rows: Row[]; caption: string;
           ))}
         </tbody>
       </table>
-    </div>
-  )
-}
-
-function Kpi({ label, children, sub }: { label: string; children: ReactNode; sub?: ReactNode }) {
-  return (
-    <div className="min-w-0 border-border py-4 sm:px-5 sm:first:pl-0 sm:[&:not(:first-child)]:border-l">
-      <div className="label">{label}</div>
-      <div className="mt-2 truncate text-[22px] font-medium leading-tight tracking-[-0.02em]">{children}</div>
-      {sub && <div className="mt-1 truncate text-[12.5px] text-muted">{sub}</div>}
     </div>
   )
 }

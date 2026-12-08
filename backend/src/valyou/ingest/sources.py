@@ -22,6 +22,10 @@ from valyou.config import get_settings
 log = logging.getLogger(__name__)
 
 ALLOWED_HOSTS = {"raw.githubusercontent.com"}
+# nflverse publishes its files as GitHub release assets: github.com answers with a redirect to
+# GitHub's release-asset storage. Only that one repository's releases, and only that storage, are allowed.
+GITHUB_RELEASE_PREFIX = "/nflverse/nflverse-data/releases/download/"
+GITHUB_ASSET_HOST = "release-assets.githubusercontent.com"
 # Kaggle files are requested from the Kaggle API, which answers with a short-lived signed link
 # to Kaggle's own storage bucket; only that bucket is followed.
 KAGGLE_DOWNLOAD_API = "https://api.kaggle.com/v1/datasets.DatasetApiService/DownloadDataset"
@@ -221,10 +225,23 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def _is_github_release(url: str) -> bool:
+    parsed = urlparse(url)
+    return parsed.hostname == "github.com" and parsed.path.startswith(GITHUB_RELEASE_PREFIX)
+
+
 def _check_allowed(url: str) -> None:
     parsed = urlparse(url)
-    if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
+    if parsed.scheme != "https" or (parsed.hostname not in ALLOWED_HOSTS and not _is_github_release(url)):
         raise FetchError(f"URL not in allowlist: {url}")
+
+
+def _check_github_asset(url: str) -> None:
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname != GITHUB_ASSET_HOST:
+        raise FetchError(
+            f"GitHub release link outside release-asset storage: {parsed.scheme}://{parsed.hostname}"
+        )
 
 
 def _check_kaggle_storage(url: str) -> None:
@@ -241,6 +258,10 @@ def _download(client: httpx.Client, f: SourceFile, tmp: Path) -> None:
     """Download one file to `tmp`, raising FetchError ("retryable ..." for transient failures)."""
     if f.kaggle is None:
         resp = client.get(f.url)
+        if _is_github_release(f.url) and resp.status_code in (301, 302, 303, 307, 308):
+            link = resp.headers.get("location", "")
+            _check_github_asset(link)
+            resp = client.get(link)
         if resp.status_code in (429, 500, 502, 503, 504):
             raise FetchError(f"retryable HTTP {resp.status_code}")
         if resp.status_code != 200:
@@ -275,13 +296,14 @@ def _download(client: httpx.Client, f: SourceFile, tmp: Path) -> None:
 def fetch_source(
     source_key: str,
     *,
+    spec: SourceSpec | None = None,
     refresh: bool = False,
     client: httpx.Client | None = None,
     sleep=time.sleep,
 ) -> list[FetchedFile]:
     """Fetch every file of a source into the raw cache with timeouts and bounded retries."""
     settings = get_settings()
-    spec = SOURCES[source_key]
+    spec = spec or SOURCES[source_key]
     out_dir = settings.raw_dir / source_key
     out_dir.mkdir(parents=True, exist_ok=True)
     meta_path = out_dir / "_retrieved_at.txt"

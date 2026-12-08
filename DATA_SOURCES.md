@@ -23,6 +23,24 @@ current `data_version`. The coverage and quality counts below are from the 2026-
 | `wikimedia_photos` (display only) | Player photos on Wikimedia Commons, matched through Wikidata's NBA.com player id (P3647) and image (P18) | About 2,600 of the players since 2010 | Each photo's own free license (CC BY, CC BY-SA or public domain); author and license shown with the photo. NBA.com headshots are copyrighted and not used. |
 | `user_import:<id>` | Salary CSVs uploaded by an admin through Models & Data | Whatever the admin uploads | The uploader is responsible for rights. Imported rows take precedence over the bundled source for the same player-season. |
 
+## NFL sources
+
+Fetched by `valyou nfl-build` from nflverse's GitHub release assets (the fetcher allows only
+`github.com/nflverse/nflverse-data/releases/download/` and its asset host). Seasons 2013 to the
+current one; a season whose files are not published yet falls back to the previous season.
+
+| Source key | What | Coverage used | Rights / terms |
+|---|---|---|---|
+| `nflverse_players` | Player directory: gsis and PFR ids, position, birth date, draft ([nflverse players](https://github.com/nflverse/nflverse-data/releases/tag/players)) | Every player with a stat, a snap or a cap number since 2013 | CC BY 4.0, nflverse. |
+| `nflverse_player_stats` | Regular-season and weekly player stats with passing, rushing and receiving EPA (nflfastR) | 2013 to the current week | CC BY 4.0, nflverse. |
+| `nflverse_snap_counts` | Offensive, defensive and special-teams snaps by game (Pro Football Reference via nflverse), linked through the PFR id | 2013 to the current week | CC BY 4.0, nflverse. |
+| `otc_contracts` | OverTheCap contract history with a cap number per season (via nflverse) | Cap numbers 2013 to the current season | OverTheCap data redistributed by nflverse with no licence stated: downloaded at build time, never committed or redistributed. |
+
+Salary caps per team are the league-announced figures (2013: $123.0M to 2026: $301.2M), kept in
+`backend/src/valyou/nfl/reference.py`; OverTheCap's adjusted caps run 1-4% higher because of
+carry-over. The stats file lists a lineman only in games where he records a stat, so games played
+is the larger of the stats count and the games with at least one snap.
+
 ## Units and conventions
 
 - Box-score minutes are `MM:SS` strings, parsed to decimal minutes. Team totals report game

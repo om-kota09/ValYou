@@ -170,5 +170,21 @@ honors, moves, photos) and redeploys. Using the deployed code, not the latest co
 refresh never ships unreviewed changes. The sidebar and Models & Data show when each source was
 last retrieved, how far games and moves reach, and when the data was last refreshed.
 
+**D35. The NFL is a second league with its own, simpler model.** NFL pages live under `/nfl`
+with their own tables (`nfl_players`, `nfl_player_seasons`, `nfl_valuations`, `nfl_builds`) and a
+league switch in the header; the NBA pipeline is untouched. Value uses expected points added
+(EPA) from nflverse, which credits only the passer, the ball carrier and the target, so only
+quarterbacks, running backs, wide receivers and tight ends get a value; linemen, defenders and
+specialists get a market estimate and a cap hit but no value, and the page says why. EPA per play
+is shrunk toward the position mean with k fitted from odd-week against even-week reliability
+(the same idea as D12 for the NBA). Replacement level is the pooled raw EPA per play of
+the players beyond each position's starter count; using the shrunk backups put replacement at
+the position mean and gave a $78M receiver. A position's budget is what the league paid the
+players in its pool that season: each gets the position's 10th-percentile cap hit and the rest
+is split by positive points above replacement, so value is a re-split of real position pay, not
+a guess at a market. In-season values are scaled to a full-season pace. The market estimate is a
+LightGBM quantile model of cap share from the previous season's snaps and stats, position group,
+age and draft slot, tested on the last two complete seasons and then refit on all of them.
+
 **D21. Name and brand:** "ValYou" in text, lowercase "valyou" wordmark (teal "you"), descriptor "NBA
 player valuation", navigation Overview / Players / Compare / Scenario Lab / Models & Data.
