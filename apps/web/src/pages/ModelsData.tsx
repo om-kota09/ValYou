@@ -82,7 +82,7 @@ function ModelCard({ run }: { run: ModelsResponse['runs'][number] }) {
   const algos = c.comparison.map((x) => x.algorithm)
   return (
     <Card title={<span className="flex flex-wrap items-center gap-2">{c.kind === 'contribution' ? 'Contribution model (A)' : 'Market salary-comparison model (C)'} <Badge tone="pos">champion: {c.algorithm}</Badge></span>} subtitle={c.target}>
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <div>
           <div className="label">Test MAE</div>
           <div className="tnum text-xl font-semibold">{f(chosen.test.mae)}</div>
@@ -181,7 +181,7 @@ function ModelCard({ run }: { run: ModelsResponse['runs'][number] }) {
         </>
       )}
       <h3 className="mt-4 text-[14px] font-semibold">Errors by slice ({c.splits.test})</h3>
-      <div className="mt-1 grid gap-3 md:grid-cols-2">
+      <div className="mt-1 grid grid-cols-1 gap-3 md:grid-cols-2">
         {Object.entries(c.slices_test).map(([name, rows]) => (
           <div key={name} className="table-wrap" tabIndex={0}>
             <table className="data">
@@ -335,7 +335,7 @@ export default function ModelsData() {
           {champs.map((r) => (
             <ModelCard key={r.id} run={r} />
           ))}
-          <div className="grid gap-5 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             <Card title="Contribution-to-dollar mapping (B)" subtitle="A normative allocation of a declared budget, not an observed salary.">
               <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-surface-2 p-3 text-[12.5px]">{models.data.mapping.formula}</pre>
               <ul className="mt-2 space-y-1 text-[13px]">
@@ -464,7 +464,7 @@ export default function ModelsData() {
               </table>
             </div>
           </Card>
-          <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <Card title="Coverage by season">
               <div className="table-wrap" tabIndex={0}>
                 <table className="data">

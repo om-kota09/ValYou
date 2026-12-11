@@ -118,15 +118,15 @@ export function Layout({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <header className="sticky top-0 z-30 border-b border-border bg-bg/85 backdrop-blur-md">
-        <div className="page flex h-14 items-stretch gap-6">
-          <div className="flex items-center gap-3">
+        <div className="page flex h-14 items-stretch gap-2 sm:gap-6">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Link to="/" className="flex items-center" aria-label="ValYou home">
               <Wordmark />
             </Link>
             <LeagueSwitch current={league} />
           </div>
           {items.length > 0 && <div className="hidden xl:flex">{links(false)}</div>}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
             {league && <div className="hidden w-64 md:block xl:w-48 2xl:w-64">{search(true)}</div>}
             {themeButton}
             {league && <button onClick={() => setOpen((o) => !o)} className="btn h-9 w-9 px-0 xl:hidden" aria-expanded={open} aria-controls="mobile-nav" aria-label="Menu">

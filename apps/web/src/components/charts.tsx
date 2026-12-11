@@ -115,7 +115,7 @@ export function DriverBars({ drivers, format, max = 8 }: { drivers: Drivers; for
     <div>
       <ul className="space-y-2">
         {items.map((i) => (
-          <li key={i.feature} className="grid grid-cols-[minmax(110px,150px)_1fr_72px] items-center gap-2 text-[13px]">
+          <li key={i.feature} className="grid grid-cols-[minmax(110px,150px)_minmax(0,1fr)_72px] items-center gap-2 text-[13px]">
             <span className="truncate" title={i.label}>
               {FEATURE_SHORT[i.feature] ?? i.feature}
               {i.value !== null && <span className="tnum ml-1 text-muted">{Math.abs(i.value) < 2 && i.value % 1 !== 0 ? i.value.toFixed(3) : num(i.value, 1)}</span>}

@@ -60,8 +60,8 @@ export default function PlayerProfile() {
   const seasonOptions = meta.data.seasons.filter((s) => playedSeasons.includes(s.id))
   return (
     <div className="space-y-5">
-      <div className="grid gap-6 border-b border-border pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
-        <div className="flex min-w-0 items-start gap-5">
+      <div className="grid grid-cols-1 gap-6 border-b border-border pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
+        <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:gap-5">
           <div className="enter shrink-0">
             <Avatar name={p.name} url={p.photo?.url} size={112} />
           </div>
@@ -69,7 +69,7 @@ export default function PlayerProfile() {
             <div className="eyebrow enter">
               Player · {p.seasons.find((s) => s.season === season)?.team ?? 'no team'} · {season}
             </div>
-            <h1 className="enter mt-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance sm:text-[38px]">{p.name}</h1>
+            <h1 className="enter mt-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:text-[38px]">{p.name}</h1>
             <div className="enter-2 mt-2 text-[14px] text-muted">
               {p.position ? `${p.position} · ` : ''}
               {p.first_season?.slice(0, 4)}–{p.last_season?.slice(0, 4)} in the dataset
@@ -122,7 +122,7 @@ export default function PlayerProfile() {
                   </div>
                   <div className="figure mt-1 text-[40px] font-medium leading-none tracking-[-0.02em]">{money(current.value.estimate)}</div>
                 </div>
-                <div className="tnum pb-1 text-right text-[13px] text-muted">
+                <div className="tnum pb-1 text-[13px] text-muted sm:text-right">
                   {likely(current.value.lo, current.value.hi)}
                   <div>
                     as of {date(current.as_of)}
@@ -250,7 +250,7 @@ export default function PlayerProfile() {
             </div>
           </Card>
 
-          <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
             <Card title="Worth over the season" subtitle={hist.data?.note}>
               {hist.isError && <ErrorState error={hist.error} onRetry={() => hist.refetch()} />}
               {hist.data && (hist.data.points.length ? <HistoryChart points={hist.data.points} highlightSeason={season} /> : <Empty title="No stored snapshots for this player" />)}
@@ -325,7 +325,7 @@ export default function PlayerProfile() {
             </Card>
           )}
 
-          <div className="grid gap-5 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             <Card title="What drives his impact" subtitle={`Player-specific model terms in ${current.contribution.units}`}>
               {current.contribution.drivers ? <DriverBars drivers={current.contribution.drivers} format={(x) => num(x, 2)} /> : <Empty title="Attribution not available for this model type" />}
             </Card>
@@ -362,7 +362,7 @@ export default function PlayerProfile() {
             </Card>
           </div>
 
-          <div className="grid gap-5 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             <Card title="Similar historical player-seasons" subtitle={current.comparables.method ?? current.comparables.reason}>
               {current.comparables.items.length === 0 ? (
                 <Empty title="No comparables">{current.comparables.reason}</Empty>
@@ -464,7 +464,7 @@ export default function PlayerProfile() {
             </Card>
           </div>
 
-          <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <Card title={`Game log · ${season}`} subtitle="Most recent first. Status distinguishes coach's decisions from reported absences; a missing row means the player was not on that team's box score.">
               {logs.isError && <ErrorState error={logs.error} onRetry={() => logs.refetch()} />}
               {logs.data && (

@@ -30,7 +30,7 @@ export default function Home() {
       <PageHeader eyebrow="ValYou" title="What players are worth, next to what they are paid">
         ValYou puts a dollar value on each player&apos;s season from public play-by-play and box scores, and sets it beside his pay and a market estimate, with an 80% range on every number. Pick a league.
       </PageHeader>
-      <div className="enter-3 grid gap-5 md:grid-cols-3">
+      <div className="enter-3 grid grid-cols-1 gap-5 md:grid-cols-3">
         <LeagueCard
           to="/nba"
           league="NBA"

@@ -37,8 +37,8 @@ export default function MlbPlayer() {
   const pitched = (s?.bf ?? 0) > 0
   return (
     <div className="space-y-5">
-      <div className="grid gap-6 border-b border-border pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
-        <div className="flex min-w-0 items-start gap-5">
+      <div className="grid grid-cols-1 gap-6 border-b border-border pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
+        <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:gap-5">
           <div className="enter shrink-0">
             <Initials name={p.name} size={112} />
           </div>
@@ -46,7 +46,7 @@ export default function MlbPlayer() {
             <div className="eyebrow enter">
               MLB · {job} · {s?.team ?? p.latest_team ?? 'no team'} · {s?.season}
             </div>
-            <h1 className="enter mt-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance sm:text-[38px]">{p.name}</h1>
+            <h1 className="enter mt-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:text-[38px]">{p.name}</h1>
             <div className="enter-2 mt-2 text-[14px] text-muted">
               {[age ? `age ${age} in ${s?.season}` : null, p.debut_season ? `MLB debut ${p.debut_season}` : null, `${seasons[0]?.season}–${seasons[seasons.length - 1]?.season} in the data`].filter(Boolean).join(' · ')}
             </div>
@@ -84,7 +84,7 @@ export default function MlbPlayer() {
                   </div>
                   <div className="figure mt-1 text-[40px] font-medium leading-none tracking-[-0.02em]">{money(s.value)}</div>
                 </div>
-                <div className="tnum pb-1 text-right text-[13px] text-muted">
+                <div className="tnum pb-1 text-[13px] text-muted sm:text-right">
                   {likely(s.value_lo, s.value_hi)}
                   <div>{s.season} season</div>
                 </div>

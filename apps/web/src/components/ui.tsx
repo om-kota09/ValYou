@@ -39,7 +39,7 @@ export function PageHeader({ eyebrow, title, children, fact, actions, below }: {
     <div className="mb-8 flex flex-col gap-5 border-b border-border pb-8 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0 max-w-3xl">
         {eyebrow && <div className="eyebrow enter">{eyebrow}</div>}
-        <h1 className="enter mt-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance sm:text-[38px]">{title}</h1>
+        <h1 className="enter mt-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:text-[38px]">{title}</h1>
         {children && <p className="enter-2 mt-3 max-w-[62ch] text-[15px] leading-relaxed text-muted">{children}</p>}
         {fact && <div className="enter-3 mt-3 text-[13px] text-muted">{fact}</div>}
         {below && <div className="enter-3 relative z-20 mt-5">{below}</div>}
@@ -247,7 +247,7 @@ export function HowToRead({ payWord, typicalOnly, scope }: { payWord: string; ty
     },
   ]
   return (
-    <section aria-label="How to read these numbers" className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
+    <section aria-label="How to read these numbers" className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
       {items.map((it) => (
         <div key={it.term} className="bg-surface px-4 py-3.5">
           <div className="text-[13px] font-semibold">{it.term}</div>

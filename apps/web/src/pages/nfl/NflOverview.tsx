@@ -151,7 +151,7 @@ export default function NflOverview() {
             </Kpi>
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-[1.45fr_1fr]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
             <Card
               title={
                 <span className="flex items-center gap-1">
@@ -244,7 +244,7 @@ export default function NflOverview() {
             </Card>
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <Card title="Most underpaid" subtitle="Worth far more than his cap hit. Players on rookie contracts often top this list, because rookie pay is set by the league's wage scale.">
               <SurplusTable rows={d.favorable} />
             </Card>

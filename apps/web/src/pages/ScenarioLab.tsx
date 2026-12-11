@@ -111,7 +111,7 @@ export default function ScenarioLab() {
       <PageHeader eyebrow="Scenario Lab" title="What a player is worth in a different role">
         Change a player&apos;s minutes, availability, role or team and carry the model&apos;s uncertainty through to the dollar value. Scenarios follow your assumptions: they are not bids, coaching opinions or causal estimates.
       </PageHeader>
-      <div className="grid gap-5 xl:grid-cols-[380px_1fr]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[380px_minmax(0,1fr)]">
         <Card title="Assumptions" subtitle="Baseline comes from the model at the cutoff; edit to explore.">
           <div className="space-y-4">
             <div>
@@ -290,7 +290,7 @@ export default function ScenarioLab() {
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
-                  <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                  <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
                     <div>
                       <h3 className="text-[14px] font-semibold">Team effect ({teamName(res.rotation.team_id)})</h3>
                       <p className="tnum mt-1 text-[14px]">
