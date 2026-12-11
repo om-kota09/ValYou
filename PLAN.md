@@ -44,3 +44,14 @@ complexity. Instead:
 ## Deploy
 
 Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's go-ahead.
+
+## Quality pass (December 11)
+
+- [x] Small phones: at 320px every league page scrolled sideways by 23px (header spacing), and a
+      long one-word surname pushed profiles wider than the screen. Ten grids had no base column, so
+      a wide table could stretch them. Profile headers now stack the photo above the name on small
+      screens. Regression test: `e2e/layout.spec.ts`.
+- [x] Summaries lowercased the whole verdict, printing "underpaid by about $59.9m".
+      Regression test: `e2e/wording.spec.ts`.
+- [x] API edge cases (unknown seasons, players and positions, out-of-range pages, `%` and `\`
+      in search) all return 404 or an empty list, never a server error. No change needed.

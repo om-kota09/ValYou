@@ -49,7 +49,7 @@ export function summary(o: { worth: number | null | undefined; lo?: number | nul
   const first = `His play was worth ${money(o.worth)} ${when}${range}.`
   if (o.pay != null) {
     const v = verdict(o.worth, o.pay, 'pay')!
-    const tail = v.tone === 'neutral' ? 'so he was paid about right.' : `so he was ${v.text.toLowerCase().replace(' by ', ' by about ')}.`
+    const tail = v.tone === 'neutral' ? 'so he was paid about right.' : `so he was ${v.text.charAt(0).toLowerCase()}${v.text.slice(1).replace(' by ', ' by about ')}.`
     return `${first} His ${o.payWord} was ${money(o.pay)}, ${tail}`
   }
   if (o.typical != null) {
