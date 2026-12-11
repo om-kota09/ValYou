@@ -14,7 +14,16 @@ from valyou.api.deps import get_db
 from valyou.api.responses import ok, records
 from valyou.db import models as m
 from valyou.mlb.model import MARKET_GROUPS
-from valyou.mlb.reference import FIRST_SEASON, MIN_BF, MIN_PA, STARTERS, VALUED_POSITIONS, dh_starters
+from valyou.mlb.reference import (
+    FIRST_SEASON,
+    MIN_BF,
+    MIN_PA,
+    SALARY_NOTES,
+    STARTERS,
+    VALUED_POSITIONS,
+    dh_starters,
+    display_team,
+)
 from valyou.mlb.sources import RETROSHEET_NOTICE, mlb_sources
 
 router = APIRouter(prefix="/mlb", tags=["mlb"])
@@ -67,6 +76,7 @@ def _season_frame(build_id: int, season: int, _url: str) -> pd.DataFrame:
     else:
         for c in ("rar", "rar_lo", "rar_hi", "value", "value_lo", "value_hi", "valued_as", "runs_per_pa"):
             ps[c] = np.nan
+    ps["team"] = ps.team.map(display_team)
     ps["in_pool"] = ps.value.notna()
     ps["surplus"] = np.where(ps.in_pool & ps.salary.notna(), ps.value - ps.salary, np.nan)
     ps["group"] = ps.market_group.fillna(ps.position)
@@ -232,7 +242,9 @@ def search(db: Session = Depends(get_db), q: str = Query(min_length=2, max_lengt
         .order_by(m.MlbPlayer.name)
         .limit(12)
     ).all()
-    return ok([{"id": r[0], "name": r[1], "position": r[2] or r[3], "team": r[4]} for r in rows])
+    return ok(
+        [{"id": r[0], "name": r[1], "position": r[2] or r[3], "team": display_team(r[4])} for r in rows]
+    )
 
 
 @router.get("/players/{retro_id}")
@@ -267,8 +279,8 @@ def player(retro_id: str, db: Session = Depends(get_db)):
         rows.append(
             {
                 "season": s.season,
-                "team": s.team,
-                "teams": s.teams,
+                "team": display_team(s.team),
+                "teams": [display_team(t) for t in s.teams or []],
                 "position": s.position,
                 "role": s.role,
                 "games": s.games,
@@ -278,6 +290,7 @@ def player(retro_id: str, db: Session = Depends(get_db)):
                 "runs_pit": s.runs_pit,
                 "salary": s.salary,
                 "salary_known": _salary_known(b, s.season),
+                "salary_note": SALARY_NOTES.get((retro_id, s.season)),
                 "games_by_position": s.games_by_position,
                 "stats": s.stats,
                 "in_pool": bool(jobs),
@@ -315,7 +328,7 @@ def player(retro_id: str, db: Session = Depends(get_db)):
             "role": p.role,
             "birth_date": p.birth_date,
             "debut_season": p.debut_season,
-            "latest_team": p.latest_team,
+            "latest_team": display_team(p.latest_team),
             "mlbam_id": p.mlbam_id,
             "bbref_id": p.bbref_id,
             "latest_season": b.latest_season,

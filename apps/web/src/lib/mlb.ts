@@ -80,6 +80,7 @@ export interface MlbSeasonRow {
   runs_pit: number
   salary: number | null
   salary_known: boolean
+  salary_note: string | null
   games_by_position: Record<string, number>
   stats: Record<string, number>
   in_pool: boolean

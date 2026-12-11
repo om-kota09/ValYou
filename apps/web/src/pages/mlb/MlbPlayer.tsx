@@ -92,6 +92,7 @@ export default function MlbPlayer() {
               <p className="mt-4 max-w-[62ch] text-[14px] leading-relaxed">
                 {summary({ worth: s.value, lo: s.value_lo, hi: s.value_hi, pay: s.salary, payWord: 'salary', typical: s.market_estimate, season: String(s.season) })}
               </p>
+              {s.salary_note && <p className="mt-2 max-w-[62ch] text-[13px] leading-snug text-muted">{s.salary_note}</p>}
               <div className="mt-4">
                 <ValueRangeBar value={s.value} lo={s.value_lo} hi={s.value_hi} salary={s.salary} market={s.market_estimate} salaryLabel="Salary" />
               </div>
@@ -115,7 +116,7 @@ export default function MlbPlayer() {
       {s && (
         <Card title={`${s.season} season`} subtitle={`${s.teams.length > 1 ? s.teams.join(', ') : (s.team ?? 'No team')} · ${s.games} games${batted ? ` · ${num(s.pa, 0)} plate appearances` : ''}${pitched ? ` · ${innings(s.stats.ip_outs)} innings` : ''}`}>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat label="Paid (salary)" value={s.salary === null ? <span className="text-[18px] text-muted">Unavailable</span> : money(s.salary)} sub={s.salary !== null ? 'Reported pay for the season' : s.salary_known ? 'Not in the salary file' : `The salary file runs through ${p.last_salary_season}`} tip="Salaries come from a file compiled from Spotrac; 2020 amounts are prorated for the 60-game season." />
+            <Stat label="Paid (salary)" value={s.salary === null ? <span className="text-[18px] text-muted">Unavailable</span> : money(s.salary)} sub={s.salary_note ? 'Paid this season; the rest is deferred' : s.salary !== null ? 'Reported pay for the season' : s.salary_known ? 'Not in the salary file' : `The salary file runs through ${p.last_salary_season}`} tip="Salaries come from a file compiled from Spotrac; 2020 amounts are prorated for the 60-game season." />
             <Stat label="Typical pay" value={money(s.market_estimate)} sub={`What players like him usually earn · ${likely(s.market_lo, s.market_hi)}`} tip="LightGBM estimate of the player's share of league payroll from the two previous seasons, times this season's payroll." />
             <Stat label="Verdict" value={s.salary !== null ? <Verdict className="text-[20px]" worth={s.value} against={s.salary} basis="pay" /> : <Verdict className="text-[20px]" worth={s.value} against={s.market_estimate} basis="typical" />} sub={s.value === null ? 'Needs enough playing time to value' : s.salary !== null ? 'His worth against his salary' : 'His salary isn’t known yet, so against typical pay'} />
             <Stat

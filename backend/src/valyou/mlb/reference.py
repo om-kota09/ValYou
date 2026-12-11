@@ -49,3 +49,20 @@ TEAM_CODES = {
     "PIT": "PIT", "SD": "SDN", "SEA": "SEA", "SF": "SFN", "STL": "SLN", "TB": "TBA", "TEX": "TEX",
     "TOR": "TOR", "WSH": "WAS",
 }  # fmt: skip
+
+# Retrosheet's club codes as most readers know them (LAN -> LAD); stored data keeps Retrosheet's.
+DISPLAY_TEAM = {retro: common for common, retro in TEAM_CODES.items()} | {"FLO": "FLA", "ATH": "ATH"}
+
+
+def display_team(code: str | None) -> str | None:
+    return DISPLAY_TEAM.get(code, code) if code else code
+
+
+# Salaries the salary file reports correctly but that read wrong without context, by Retrosheet id
+# and season. Ohtani's 10-year, $700M deal (signed December 2023) pays $2M a season through 2033
+# and defers $68M a season to 2034-2043; MLB counts it as about $46M a year for the luxury tax.
+_OHTANI = (
+    "His contract pays $2M a season and defers the other $68M until 2034-2043. Counting the deferred "
+    "money at today's value, MLB treats it as about $46M a year."
+)
+SALARY_NOTES: dict[tuple[str, int], str] = {("ohtas001", y): _OHTANI for y in range(2024, 2034)}
