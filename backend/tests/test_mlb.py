@@ -125,6 +125,39 @@ def test_retrosheet_is_on_the_fetch_allow_list():
 # --- API ----------------------------------------------------------------------------------------
 
 
+def test_conformal_scale_widens_a_band_that_is_too_narrow():
+    class Const:
+        def __init__(self, v):
+            self.v = v
+
+        def predict(self, x):
+            return np.full(len(x), self.v)
+
+    rng = np.random.default_rng(0)
+    cal = pd.DataFrame(
+        {
+            "share": np.exp(rng.normal(np.log(0.002), 1.0, 2000)),
+            "group": "SP",
+            "age": 28.0,
+            "years_since_debut": 4.0,
+        }
+    )
+    # A band of +/-0.3 in log share covers about 24% of draws with a log-sd of 1.
+    models = {0.1: Const(0.002 * np.exp(-0.3)), 0.5: Const(0.002), 0.9: Const(0.002 * np.exp(0.3))}
+    k = mm.conformal_scale(models, cal)
+    assert 0.9 < k < 1.1  # widened to about +/-1.28 sd, the 80% band
+    models["scale"] = k
+    lo, hi = mm._bounds(models, cal)
+    inside = ((cal.share >= lo) & (cal.share <= hi)).mean()
+    assert 0.79 <= inside <= 0.82
+
+
+def test_display_team_uses_common_codes():
+    from valyou.mlb.reference import display_team
+
+    assert [display_team(c) for c in ("LAN", "SLN", "TBA", "BOS", None)] == ["LAD", "STL", "TB", "BOS", None]
+
+
 def test_mlb_meta_reports_missing_data(client):
     from valyou.db import models as m
     from valyou.db.session import session_scope

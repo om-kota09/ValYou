@@ -100,8 +100,15 @@ def build(session: Session, *, refresh: bool = False, progress=lambda p, msg: No
     labelled = sorted(frame[frame.share.notna()].season.unique())
     test = labelled[-2:]
     train = [s for s in labelled if s not in test and s > FIRST_SEASON]
-    _, evaluation = mm.train_market(frame, train, test)
-    serving, _ = mm.train_market(frame, [s for s in labelled if s > FIRST_SEASON], test)
+    evaluated, evaluation = mm.train_market(frame, train, test)
+    # Serving refits on every labelled season; its band is calibrated the same way, on the last
+    # two labelled seasons held out from a fit on the ones before them.
+    serving_seasons = [s for s in labelled if s > FIRST_SEASON]
+    calibrated, _ = mm.train_market(frame, serving_seasons, test)
+    serving = mm._fit_quantiles(
+        frame[frame.share.notna() & (frame.share > 0) & frame.season.isin(serving_seasons)], 7
+    )
+    serving["scale"] = calibrated["scale"]
     frame = frame.join(mm.predict_market(serving, frame))
 
     progress(0.8, "writing")

@@ -190,39 +190,94 @@ def _features(df: pd.DataFrame) -> pd.DataFrame:
     return x
 
 
-def train_market(frame: pd.DataFrame, train_seasons: list[int], test_seasons: list[int], seed: int = 7):
-    """Fit median, 10th and 90th percentile models; return them with a held-out evaluation."""
+MIN_SHARE = 1e-5  # floor for predicted payroll shares, far below any real salary
+
+
+def _fit_quantiles(tr: pd.DataFrame, seed: int) -> dict:
     import lightgbm as lgb
 
-    labelled = frame[frame.share.notna() & (frame.share > 0)]
-    tr = labelled[labelled.season.isin(train_seasons)]
-    te = labelled[labelled.season.isin(test_seasons)]
     params = dict(n_estimators=500, learning_rate=0.04, num_leaves=31, min_child_samples=30,
                   subsample=0.8, subsample_freq=1, colsample_bytree=0.8, random_state=seed, verbose=-1)  # fmt: skip
-    models = {
+    return {
         q: lgb.LGBMRegressor(objective="quantile", alpha=q, **params).fit(_features(tr), tr.share)
         for q in (0.1, 0.5, 0.9)
     }
+
+
+def _raw_bounds(models: dict, df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    x = _features(df)
+    lo = np.clip(models[0.1].predict(x), MIN_SHARE, 0.05)
+    hi = np.clip(models[0.9].predict(x), MIN_SHARE, 0.05)
+    return np.minimum(lo, hi), np.maximum(lo, hi)
+
+
+def conformal_scale(models: dict, cal: pd.DataFrame, coverage: float = 0.8) -> float:
+    """How far, in log share, to widen the 10th-90th percentile band so it covers `coverage` of `cal`.
+
+    Conformalized quantile regression (Romano et al., 2019) on a log scale: each calibration
+    salary scores max(log lo - log y, log y - log hi), its distance outside the band (negative
+    inside). The band is moved out by the finite-sample `coverage` quantile of those scores, so
+    a band that was too narrow widens and one that was too wide narrows.
+    """
+    lo, hi = _raw_bounds(models, cal)
+    y = np.log(cal.share.to_numpy())
+    scores = np.maximum(np.log(lo) - y, y - np.log(hi))
+    n = len(scores)
+    level = min(1.0, np.ceil((n + 1) * coverage) / n)
+    return float(np.quantile(scores, level, method="higher"))
+
+
+def _bounds(models: dict, df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    lo, hi = _raw_bounds(models, df)
+    k = models.get("scale", 0.0)
+    return lo * np.exp(-k), hi * np.exp(k)
+
+
+def train_market(
+    frame: pd.DataFrame,
+    train_seasons: list[int],
+    test_seasons: list[int],
+    calib_seasons: int = 2,
+    seed: int = 7,
+):
+    """Fit median, 10th and 90th percentile models, calibrate the band, and evaluate on held-out seasons.
+
+    The last `calib_seasons` of the training seasons are held back to calibrate the 80% band
+    (see `conformal_scale`); the models used for evaluation never see the test seasons, and the
+    calibration never sees them either.
+    """
+    labelled = frame[frame.share.notna() & (frame.share > 0)]
+    fit_seasons = sorted(train_seasons)[:-calib_seasons]
+    cal_seasons = sorted(train_seasons)[-calib_seasons:]
+    tr = labelled[labelled.season.isin(fit_seasons)]
+    cal = labelled[labelled.season.isin(cal_seasons)]
+    te = labelled[labelled.season.isin(test_seasons)]
+    models = _fit_quantiles(tr, seed)
+    models["scale"] = conformal_scale(models, cal)
     pred = models[0.5].predict(_features(te)) * te.payroll
     base = te.group.map(tr.groupby("group").share.mean()) * te.payroll
     err = np.abs(pred - te.salary)
     err_base = np.abs(base - te.salary)
-    lo = models[0.1].predict(_features(te)) * te.payroll
-    hi = models[0.9].predict(_features(te)) * te.payroll
-    coverage = float(np.mean((te.salary >= lo) & (te.salary <= hi)))
+    raw_lo, raw_hi = _raw_bounds(models, te)
+    lo, hi = _bounds(models, te)
+    inside = (te.share >= lo) & (te.share <= hi)
+    raw_inside = (te.share >= raw_lo) & (te.share <= raw_hi)
     by_group = {
         g: {
             "n": int((te.group == g).sum()),
             "mae": float(err[te.group == g].mean()),
             "baseline_mae": float(err_base[te.group == g].mean()),
+            "interval_80_coverage": float(inside[te.group == g].mean()),
         }
         for g in MARKET_GROUPS
         if (te.group == g).any()
     }
     evaluation = {
-        "train_seasons": [min(train_seasons), max(train_seasons)],
+        "train_seasons": [min(fit_seasons), max(fit_seasons)],
+        "calibration_seasons": [min(cal_seasons), max(cal_seasons)],
         "test_seasons": [min(test_seasons), max(test_seasons)],
         "n_train": int(len(tr)),
+        "n_calibration": int(len(cal)),
         "n_test": int(len(te)),
         "mae": float(err.mean()),
         "baseline_mae": float(err_base.mean()),
@@ -230,19 +285,20 @@ def train_market(frame: pd.DataFrame, train_seasons: list[int], test_seasons: li
         "improvement_vs_baseline": 1 - float(err.mean()) / float(err_base.mean())
         if err_base.mean()
         else None,
-        "interval_80_coverage": coverage,
+        "interval_80_coverage": float(inside.mean()),
+        "interval_80_coverage_uncalibrated": float(raw_inside.mean()),
+        "interval_scale": float(np.exp(models["scale"])),
         "baseline": "mean payroll share of the position or pitching role in the training seasons",
         "by_group": by_group,
     }
     return models, evaluation
 
 
-def predict_market(models, frame: pd.DataFrame) -> pd.DataFrame:
-    x = _features(frame)
+def predict_market(models: dict, frame: pd.DataFrame) -> pd.DataFrame:
     out = pd.DataFrame(index=frame.index)
-    for q, col in ((0.5, "market_estimate"), (0.1, "market_lo"), (0.9, "market_hi")):
-        out[col] = np.clip(models[q].predict(x), 0.0, 0.05) * frame.payroll
-    # Quantile models are fitted separately and can cross; keep the interval ordered.
-    out["market_lo"] = np.minimum(out.market_lo, out.market_estimate)
-    out["market_hi"] = np.maximum(out.market_hi, out.market_estimate)
+    out["market_estimate"] = np.clip(models[0.5].predict(_features(frame)), 0.0, 0.05) * frame.payroll
+    lo, hi = _bounds(models, frame)
+    # Quantile models are fitted separately and can cross the median; keep the band around it.
+    out["market_lo"] = np.minimum(lo * frame.payroll, out.market_estimate)
+    out["market_hi"] = np.maximum(hi * frame.payroll, out.market_estimate)
     return out

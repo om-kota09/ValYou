@@ -45,8 +45,12 @@ interface ModelsResponse {
       median_salary_test: number
       improvement_vs_baseline: number | null
       interval_80_coverage: number
+      interval_80_coverage_uncalibrated?: number
+      interval_scale?: number
+      calibration_seasons?: [number, number]
+      n_calibration?: number
       baseline: string
-      by_group: Record<string, { n: number; mae: number; baseline_mae: number }>
+      by_group: Record<string, { n: number; mae: number; baseline_mae: number; interval_80_coverage?: number }>
     }
   }
   rules: { valued_positions: string[]; starters: Record<string, number | string>; min_pa: number; min_bf: Record<string, number> }
@@ -167,9 +171,9 @@ export default function MlbModels() {
         )}
       </Card>
 
-      <Card title="Market estimate: LightGBM on payroll share" subtitle={`Trained on ${m.train_seasons[0]}–${m.train_seasons[1]} (${count(m.n_train)} player-seasons), tested on ${m.test_seasons[0]}–${m.test_seasons[1]} (${count(m.n_test)})`}>
+      <Card title="Market estimate: LightGBM on payroll share" subtitle={`Trained on ${m.train_seasons[0]}–${m.train_seasons[1]} (${count(m.n_train)} player-seasons), ${m.calibration_seasons && m.n_calibration ? `range calibrated on ${m.calibration_seasons[0]}–${m.calibration_seasons[1]} (${count(m.n_calibration)}), ` : ''}tested on ${m.test_seasons[0]}–${m.test_seasons[1]} (${count(m.n_test)})`}>
         <p className="max-w-[72ch] text-[14px] leading-relaxed">
-          Predicts a player&apos;s share of the league&apos;s total salaries from his previous two seasons&apos; playing time, runs added and box-score lines, plus his position or role, age and years since his debut. Years since debut matters most in baseball: players earn close to the minimum until arbitration and free agency. Three quantile models give the median and an 80% range. After testing, the served model is refit on every season with salaries.
+          Predicts a player&apos;s share of the league&apos;s total salaries from his previous two seasons&apos; playing time, runs added and box-score lines, plus his position or role, age and years since his debut. Years since debut matters most in baseball: players earn close to the minimum until arbitration and free agency. Three quantile models give the median and an 80% range. The range is then calibrated: the last two training seasons are held back, and the range is widened until 80% of those salaries fall inside it (conformalized quantile regression). After testing, the served model is refit on every season with salaries.
         </p>
         <dl className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
           <div>
@@ -188,7 +192,12 @@ export default function MlbModels() {
           <div>
             <dt className="label">80% range coverage</dt>
             <dd className="figure mt-1 text-[24px]">{pct(m.interval_80_coverage, 0)}</dd>
-            <dd className="mt-1 text-[12.5px] text-muted">Share of test salaries inside the range</dd>
+            <dd className="mt-1 text-[12.5px] text-muted">
+              Share of test salaries inside the range
+              {m.interval_80_coverage_uncalibrated !== undefined
+                ? `; ${pct(m.interval_80_coverage_uncalibrated, 0)} before calibration`
+                : ''}
+            </dd>
           </div>
         </dl>
         <div className="table-wrap mt-5" tabIndex={0}>
