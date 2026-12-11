@@ -226,7 +226,15 @@ def features_as_of(
     """
     window_end = min(window_end or as_of, as_of)
     cutoff = pd.Timestamp(as_of)
-    df = logs[(logs.game_date <= cutoff) & logs.game_type.isin(game_types)]
+    in_types = logs.game_type.isin(game_types)
+    upto = (logs.game_date <= cutoff) & in_types
+    if window_start:
+        # Sums only read the window and the 365 days before it, so copy just those rows rather
+        # than every game up to the cutoff (a one-player request used to copy all 16 seasons).
+        # Experience, which needs a player's first season, is looked up separately below.
+        df = logs[upto & (logs.game_date >= pd.Timestamp(window_start) - pd.Timedelta(days=365))]
+    else:
+        df = logs[upto]
     if player_ids is not None:
         pool_df = df
         df = df[df.player_id.isin(player_ids)]
@@ -290,8 +298,12 @@ def features_as_of(
     feats["availability"] = (avail_n + lg_avail * a0) / (rost_n + a0)
 
     # Experience in dataset (seasons with a played game strictly before the window's season).
-    played_rows = df[df.played == 1]
-    first = played_rows.groupby("player_id")["season_id"].min().reindex(ids)
+    played_upto = upto & (logs.played == 1)
+    if player_ids is not None:
+        played_upto &= logs.player_id.isin(player_ids)
+    first = (
+        logs.loc[played_upto, ["player_id", "season_id"]].groupby("player_id")["season_id"].min().reindex(ids)
+    )
     season_of_ws = _season_for_date(ws, df)
     feats["experience"] = [
         max(0, _season_index(season_of_ws) - _season_index(f)) if isinstance(f, str) else 0 for f in first

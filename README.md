@@ -11,15 +11,23 @@ Live: https://valyou-1027048341798.us-central1.run.app
 Every number is computed as of a cutoff date, using only games played up to then, and comes with an
 80% interval and a breakdown of what drove it.
 
-![Overview: estimated value against reported salary for the 2026-27 season so far](docs/images/overview.png)
+![NBA overview: who is underpaid and who is overpaid this season](docs/images/overview.png)
 
 <table>
   <tr>
-    <td><img src="docs/images/player-profile.png" alt="Player profile with salary, estimated value, market estimate and surplus"></td>
-    <td><img src="docs/images/scenario-lab.png" alt="Scenario Lab simulation of a player's value range and team margin"></td>
+    <td><img src="docs/images/player-profile.png" alt="NBA player profile: worth this season, pay, typical pay and the verdict"></td>
+    <td><img src="docs/images/mlb-player.png" alt="MLB player profile for Shohei Ohtani in 2024, with a note on his deferred salary"></td>
   </tr>
   <tr>
-    <td>Player profile</td>
+    <td>NBA player profile</td>
+    <td>MLB player profile</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/home.png" alt="Home page with one card per league"></td>
+    <td><img src="docs/images/scenario-lab.png" alt="Scenario Lab: a player's value in a different role or team"></td>
+  </tr>
+  <tr>
+    <td>Home</td>
     <td>Scenario Lab</td>
   </tr>
 </table>
@@ -123,9 +131,10 @@ to 2025, the Chadwick register for player ids, and a Spotrac-derived salary file
   position's or role's starters. Each pool's real salary spending is then split by runs above
   replacement, with an 80% range. Two-way players are valued for each job.
 - Market estimate: a LightGBM quantile model of payroll share from the previous two seasons, age,
-  years since debut and position group. Tested on 2023-2024 after training on 2012-2022, its mean
-  error is $1.98M against $4.36M for the group average. Its 80% range is too narrow: only 66% of
-  test salaries fall inside it.
+  years since debut and position group. Its 80% range is calibrated on two held-out seasons
+  (conformalized quantile regression). Tested on 2023-2024 after training on 2012-2020 and
+  calibrating on 2021-2022, its mean error is $2.02M against $4.40M for the group average, and 79%
+  of test salaries fall inside the 80% range (62% before calibration).
 - 2025 has no salaries yet, so its values use 2024's budgets and are compared with the market
   estimate.
 

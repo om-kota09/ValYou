@@ -208,9 +208,9 @@ committed); 95.8% of its rows match a Retrosheet player-season. The largest miss
 missed the whole season. Seasons after the salary file keep the last season's budget per player and
 floor, and are compared with the market estimate instead of a salary. The market estimate is a
 LightGBM quantile model of payroll share from the previous two seasons, age, years since debut and
-position group. Tested on 2023-2024 after training on 2012-2022, its mean error is $1.98M against
-$4.36M for the group average, but only 66% of test salaries fall inside its 80% range. The pages
-show that number and do not claim 80%.
+position group. Its 80% range is calibrated (D38). Tested on 2023-2024 after training on 2012-2020
+and calibrating on 2021-2022, its mean error is $2.02M against $4.40M for the group average, and 79%
+of test salaries fall inside its 80% range.
 
 **D37. The app is league-neutral, and the NBA moved to `/nba`.** With three leagues, an NBA home
 page at `/` and a basketball-coloured brand made the product read as an NBA site. `/` is now a home
@@ -219,6 +219,35 @@ paths (`/players`, `/players/:id`, `/compare`, `/scenario`, `/offseason`, `/mode
 shared links keep working. The API paths did not change. The accent moved from orange to cobalt
 (#2348c4 light, #8ea8ff dark), with ochre for pay in the charts. The wordmark and favicon got a
 rising-line mark, and the page title and meta description name all three leagues.
+
+**D38. The MLB market range is calibrated on held-out seasons.** The three LightGBM quantile models
+gave a range that was too narrow: 62-66% of test salaries fell inside a band labelled 80%. The last
+two training seasons are now held back, and the band is widened (in log payroll share, so it
+stretches more on the high side) by the amount that puts 80% of those seasons' salaries inside it.
+This is conformalized quantile regression (Romano, Patterson and Candès, 2019). On 2023-2024, which
+neither the models nor the calibration see, coverage went from 62% to 79%; the band is 1.34 times
+wider on each side in ratio terms. The served model refits on every season with salaries and keeps
+the scale from the held-out fit. Coverage is still uneven by group (68% for designated hitters, 88%
+for first basemen and starting pitchers): one scale for all groups is a known simplification.
+
+**D39. MLB pages use common team codes and explain deferred salaries.** Retrosheet's club codes
+(LAN, SLN, NYN, TBA) confuse readers who know LAD, STL, NYM and TB. The API maps them for display
+only; stored rows and salary matching keep Retrosheet's codes, because that is what the source
+files and the salary match were built on. Shohei Ohtani's 10-year, $700M contract pays $2M a season
+through 2033 and defers $68M a season to 2034-2043, so "Paid $2.0M" is correct but reads like a
+bug. A short note on his profile says so (`SALARY_NOTES` in `mlb/reference.py`). The verdict still
+uses the $2M actually paid that season.
+
+**D40. Faster feature building instead of precomputed valuations.** Precomputing every player's
+valuation during the daily refresh was the first idea for slow profile pages. Measuring first showed
+it was not needed: live warm requests take 0.7-1.1 s, and the 15 s cold model load already happens
+in the startup warm-up (D27). The real waste was in `features_as_of`, which copied every game up to
+the cutoff (534,000 rows) on each request and then used only the window and the 365 days before it.
+It now copies just that range, and a player's first season (for experience) is looked up
+separately. Outputs are identical to the old code in seven cases, including custom windows and
+playoffs. Median of 7 calls, three runs, on a quiet Windows laptop with the full
+2010-11 to 2026-27 logs: one player's season-to-date features went from 422-576 ms to 278-340 ms,
+and the whole league's (the daily snapshot job's case) from 1.7-3.0 s to 1.0-1.2 s.
 
 **D21. Name and brand:** "ValYou" in text, lowercase "valyou" wordmark beside a small rising-line
 mark in the cobalt accent, descriptor "Player valuation for the NBA, NFL and MLB". Each league has
