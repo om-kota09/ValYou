@@ -55,3 +55,6 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
       Regression test: `e2e/wording.spec.ts`.
 - [x] API edge cases (unknown seasons, players and positions, out-of-range pages, `%` and `\`
       in search) all return 404 or an empty list, never a server error. No change needed.
+- [x] Checked live after deploying: 2025 MLB profiles (no salary yet) put "Worth $30.1M more than
+      typical" on one line, 68-79px past a 320px screen. Verdicts in stat cards now wrap.
+      Regression test: the first five real profiles per league at 320px (`e2e/layout.spec.ts`).

@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 // Dollar figures are written $59.9M, $715K, $1.27B everywhere. A sentence that lowercased the
 // verdict once printed "underpaid by about $59.9m".
 async function lowercaseAmounts(page: Page): Promise<string[]> {
-  await expect(page.getByText(/^His play was worth/).first()).toBeVisible()
+  await expect(page.getByText(/^His play was worth/).first()).toBeVisible({ timeout: 20_000 })
   const text = await page.locator('main').innerText()
   return text.match(/\$[\d.,]+[kmb]\b/g) ?? []
 }

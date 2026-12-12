@@ -220,13 +220,13 @@ export function Initials({ name, size = 44 }: { name: string; size?: number }) {
 }
 
 /** A comparison of worth and pay, said in words: "Underpaid by $7.0M". Icon plus text, so color is never the only cue. */
-export function Verdict({ worth, against, basis, short, className }: { worth: number | null | undefined; against: number | null | undefined; basis: Basis; short?: boolean; className?: string }) {
+export function Verdict({ worth, against, basis, short, wrap, className }: { worth: number | null | undefined; against: number | null | undefined; basis: Basis; short?: boolean; wrap?: boolean; className?: string }) {
   const v = verdict(worth, against, basis)
   if (!v) return <span className="text-muted">—</span>
   const Icon = v.tone === 'pos' ? ArrowUpRight : v.tone === 'neg' ? ArrowDownRight : Minus
   return (
-    <span className={clsx('inline-flex items-center gap-1 whitespace-nowrap font-medium', v.tone === 'pos' && 'text-pos', v.tone === 'neg' && 'text-neg', v.tone === 'neutral' && 'text-muted', className)}>
-      <Icon size={14} aria-hidden />
+    <span className={clsx('inline-flex gap-1 font-medium', wrap ? 'items-baseline' : 'items-center whitespace-nowrap', v.tone === 'pos' && 'text-pos', v.tone === 'neg' && 'text-neg', v.tone === 'neutral' && 'text-muted', className)}>
+      <Icon size={14} aria-hidden className="shrink-0" />
       {short ? v.short : v.text}
     </span>
   )

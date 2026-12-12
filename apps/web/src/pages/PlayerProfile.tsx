@@ -237,7 +237,7 @@ export default function PlayerProfile() {
               />
               <Stat
                 label="Verdict"
-                value={current.salary.amount === null ? <span className="text-[18px] text-muted">Needs a salary</span> : <Verdict className="text-[20px]" worth={current.value.estimate} against={current.salary.amount} basis="pay" />}
+                value={current.salary.amount === null ? <span className="text-[18px] text-muted">Needs a salary</span> : <Verdict wrap className="text-[20px]" worth={current.value.estimate} against={current.salary.amount} basis="pay" />}
                 sub={current.surplus.estimate === null ? current.surplus.reason : current.surplus.lo! < 0 && current.surplus.hi! > 0 ? 'Close call: the likely range includes paid about right' : 'Clear even at the edges of the likely range'}
                 tip="Underpaid when his play was worth more than his salary, overpaid when less. Small gaps are called about right because the estimates are not that precise."
               />

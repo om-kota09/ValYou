@@ -59,3 +59,25 @@ test('MLB and NFL profiles with a long name fit at 320px', async ({ page, reques
     expect(await sidewaysOverflow(page), league).toBe(0)
   }
 })
+
+// Real profiles carry the longest verdicts ("Worth $30.1M more than typical"), which once ran past
+// the stat card on a 2025 MLB profile.
+test('the first profiles in each league fit at 320px', async ({ page, request }) => {
+  test.setTimeout(120_000)
+  const wide: string[] = []
+  const nba = await (await request.get('/api/v1/players?page_size=5')).json()
+  const urls: string[] = nba.items.map((i: { player_id: number }) => `/nba/players/${i.player_id}`)
+  for (const league of ['mlb', 'nfl'] as const) {
+    const meta = await (await request.get(`/api/v1/${league}/meta`)).json()
+    if (!meta.available) continue
+    const list = await (await request.get(`/api/v1/${league}/players?season=${meta.default_season}&page_size=5`)).json()
+    urls.push(...list.items.map((i: { id: string }) => `/${league}/players/${i.id}`))
+  }
+  for (const url of urls) {
+    await page.goto(url)
+    await expect(page.locator('main h1').first()).toBeVisible()
+    const extra = await sidewaysOverflow(page)
+    if (extra > 0) wide.push(`${url}: ${extra}px too wide`)
+  }
+  expect(wide).toEqual([])
+})
