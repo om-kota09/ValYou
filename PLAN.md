@@ -58,3 +58,11 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
 - [x] Checked live after deploying: 2025 MLB profiles (no salary yet) put "Worth $30.1M more than
       typical" on one line, 68-79px past a 320px screen. Verdicts in stat cards now wrap.
       Regression test: the first five real profiles per league at 320px (`e2e/layout.spec.ts`).
+- [x] Wider phone sweep: 601 pages at 320px (profiles across every season of all three leagues,
+      overviews, player lists, Compare, the search dropdown). No overflow, crashes or "NaN" text.
+- [x] Player search ranked badly and treated `%` and `_` as SQL wildcards. NBA "o'ne" put Bones
+      Hyland first and Royce O'Neale eighth; NFL "smith" listed twelve retired Smiths
+      alphabetically; MLB/NFL "__" matched anyone. All three leagues now share one ranking
+      (`valyou/api/search.py`): whole name, then prefix, then word prefix, then substring, recent
+      players first, with accents and punctuation folded. Regression tests: `tests/test_search.py`.
+

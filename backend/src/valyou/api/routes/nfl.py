@@ -12,7 +12,9 @@ from sqlalchemy.orm import Session
 
 from valyou.api.deps import get_db
 from valyou.api.responses import ok, records
+from valyou.api.search import rank_hits
 from valyou.db import models as m
+from valyou.ingest.normalize import name_key
 from valyou.nfl.model import MARKET_POSITIONS, position_group
 from valyou.nfl.reference import MIN_PLAYS, NFL_SALARY_CAP, STARTERS, VALUED_POSITIONS, scheduled_games
 from valyou.nfl.sources import nfl_sources
@@ -197,13 +199,30 @@ def players(
 
 @router.get("/search")
 def search(db: Session = Depends(get_db), q: str = Query(min_length=2, max_length=64)):
-    rows = db.execute(
-        select(m.NflPlayer.gsis_id, m.NflPlayer.name, m.NflPlayer.position, m.NflPlayer.latest_team)
-        .where(m.NflPlayer.name.ilike(f"%{q}%"))
-        .order_by(m.NflPlayer.name)
-        .limit(12)
-    ).all()
-    return ok([{"id": r[0], "name": r[1], "position": r[2], "team": r[3]} for r in rows])
+    b = _latest_build(db)
+    return ok(rank_hits(q, _search_index(b.id, str(db.get_bind().url)), 12))
+
+
+@lru_cache(maxsize=4)
+def _search_index(build_id: int, _url: str) -> list[tuple[str, int | None, str, dict]]:
+    """(name key, last season played, name, hit) for every NFL player in a build."""
+    from valyou.db.session import get_engine
+
+    with get_engine().connect() as conn:
+        rows = conn.execute(
+            select(
+                m.NflPlayer.gsis_id,
+                m.NflPlayer.name,
+                m.NflPlayer.position,
+                m.NflPlayer.latest_team,
+                func.max(m.NflPlayerSeason.season),
+            )
+            .outerjoin(m.NflPlayerSeason, m.NflPlayerSeason.gsis_id == m.NflPlayer.gsis_id)
+            .group_by(m.NflPlayer.gsis_id)
+        ).all()
+    return [
+        (name_key(r[1]), r[4], r[1], {"id": r[0], "name": r[1], "position": r[2], "team": r[3]}) for r in rows
+    ]
 
 
 @router.get("/players/{gsis_id}")

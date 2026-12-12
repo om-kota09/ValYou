@@ -83,21 +83,33 @@ def search(
     q: str = Query(min_length=1, max_length=64),
     limit: int = Query(default=10, ge=1, le=25),
 ):
+    from valyou.api.search import rank_hits
     from valyou.ingest.normalize import name_key
 
     k = name_key(q)
+    if not k:
+        return ok([])
+    # name_key keeps only letters, digits and spaces, so the LIKE pattern has no wildcards in it.
     rows = db.execute(
-        select(m.Player.id, m.Player.name, m.Player.first_season, m.Player.last_season, m.Player.is_synthetic)
-        .where(m.Player.name_key.like(f"%{k}%"))
-        .order_by(m.Player.last_season.desc(), m.Player.name)
-        .limit(limit)
+        select(
+            m.Player.id,
+            m.Player.name,
+            m.Player.first_season,
+            m.Player.last_season,
+            m.Player.is_synthetic,
+            m.Player.name_key,
+        ).where(m.Player.name_key.like(f"%{k}%"))
     ).all()
-    return ok(
-        [
-            {"id": r[0], "name": r[1], "first_season": r[2], "last_season": r[3], "is_synthetic": r[4]}
-            for r in rows
-        ]
-    )
+    hits = [
+        (
+            r[5] or "",
+            r[3],
+            r[1],
+            {"id": r[0], "name": r[1], "first_season": r[2], "last_season": r[3], "is_synthetic": r[4]},
+        )
+        for r in rows
+    ]
+    return ok(rank_hits(q, hits, limit))
 
 
 def _photo(db: Session, player_id: int) -> dict | None:

@@ -12,7 +12,9 @@ from sqlalchemy.orm import Session
 
 from valyou.api.deps import get_db
 from valyou.api.responses import ok, records
+from valyou.api.search import rank_hits
 from valyou.db import models as m
+from valyou.ingest.normalize import name_key
 from valyou.mlb.model import MARKET_GROUPS
 from valyou.mlb.reference import (
     FIRST_SEASON,
@@ -230,21 +232,37 @@ def players(
 
 @router.get("/search")
 def search(db: Session = Depends(get_db), q: str = Query(min_length=2, max_length=64)):
-    rows = db.execute(
-        select(
-            m.MlbPlayer.retro_id,
-            m.MlbPlayer.name,
-            m.MlbPlayer.position,
-            m.MlbPlayer.role,
-            m.MlbPlayer.latest_team,
+    b = _latest_build(db)
+    return ok(rank_hits(q, _search_index(b.id, str(db.get_bind().url)), 12))
+
+
+@lru_cache(maxsize=4)
+def _search_index(build_id: int, _url: str) -> list[tuple[str, int | None, str, dict]]:
+    """(name key, last season played, name, hit) for every MLB player in a build."""
+    from valyou.db.session import get_engine
+
+    with get_engine().connect() as conn:
+        rows = conn.execute(
+            select(
+                m.MlbPlayer.retro_id,
+                m.MlbPlayer.name,
+                m.MlbPlayer.position,
+                m.MlbPlayer.role,
+                m.MlbPlayer.latest_team,
+                func.max(m.MlbPlayerSeason.season),
+            )
+            .outerjoin(m.MlbPlayerSeason, m.MlbPlayerSeason.retro_id == m.MlbPlayer.retro_id)
+            .group_by(m.MlbPlayer.retro_id)
+        ).all()
+    return [
+        (
+            name_key(r[1]),
+            r[5],
+            r[1],
+            {"id": r[0], "name": r[1], "position": r[2] or r[3], "team": display_team(r[4])},
         )
-        .where(m.MlbPlayer.name.ilike(f"%{q}%"))
-        .order_by(m.MlbPlayer.name)
-        .limit(12)
-    ).all()
-    return ok(
-        [{"id": r[0], "name": r[1], "position": r[2] or r[3], "team": display_team(r[4])} for r in rows]
-    )
+        for r in rows
+    ]
 
 
 @router.get("/players/{retro_id}")
