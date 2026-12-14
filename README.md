@@ -1,5 +1,7 @@
 # ValYou
 
+[![CI](https://github.com/om-kota09/ValYou/actions/workflows/ci.yml/badge.svg)](https://github.com/om-kota09/ValYou/actions/workflows/ci.yml)
+
 ValYou puts a dollar figure on what a player's play is worth over a season, and sets it next to
 what the player was actually paid and what the market usually pays a player with that profile. It
 covers the NBA, the NFL and MLB. It's for anyone who wants to argue about contracts with numbers:
@@ -221,4 +223,6 @@ influence. Cap hits include signing-bonus proration, so they are not cash paid t
 
 For MLB, RE24 gives a pitcher his fielders' work and gives no one credit for defence or baserunning
 outside plate appearances, so a catcher's or shortstop's defensive worth is missing from his value.
-Salaries are one figure per season with no deferrals, and the market model's ranges are too narrow.
+Salaries are one figure per season with no deferrals. The market model's 80% range uses one
+calibration scale for every position, so it is still too narrow for designated hitters (68% of
+test salaries inside) and too wide for first basemen and starting pitchers (88%).
