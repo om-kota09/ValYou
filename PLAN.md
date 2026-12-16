@@ -118,3 +118,7 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
       and "Paid this season; the rest is deferred" at once. The profile hero now shows worth, pay and
       the verdict (in the sans face) above the fold with a 56 px avatar on phones, names the season
       it shows, and the MLB pay copy checks for a missing salary first. Regression tests: `e2e/flows.spec.ts`, `e2e/wording.spec.ts`.
+- [x] A fan saw a dollar figure with no way to tell where it came from. NBA profiles now have a
+      closed-by-default "How this figure is built" section: five steps from impact against
+      replacement to dollars, computed from the valuation payload, whose last row equals the hero
+      figure (a pytest pins the same identity on the server). Regression tests: `backend/tests/test_api.py`, `e2e/flows.spec.ts`.

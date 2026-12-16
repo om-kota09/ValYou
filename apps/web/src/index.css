@@ -342,3 +342,25 @@ table,
   transform-origin: left center;
   animation: grow-x 280ms var(--ease-out) both;
 }
+
+/* The profile's "How this figure is built" section opens with a short height and fade. Browsers
+   without ::details-content drop this rule and open it instantly. The global reduced-motion rule
+   above uses *, which does not match ::details-content, so the motion is gated here instead. */
+@media (prefers-reduced-motion: no-preference) {
+  .breakdown {
+    interpolate-size: allow-keywords;
+  }
+  .breakdown::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    transition:
+      block-size 180ms var(--ease-out),
+      opacity 180ms var(--ease-out),
+      content-visibility 180ms allow-discrete;
+  }
+  .breakdown[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}

@@ -4,6 +4,7 @@ import { useId } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { DriverBars, HistoryChart, ValueRangeBar } from '../components/charts'
 import { NotFound } from '../components/NotFound'
+import { ValueBreakdown } from '../components/ValueBreakdown'
 import { useMeta } from '../lib/meta'
 import { useTitle } from '../lib/title'
 import { Avatar, Badge, Card, Delta, Empty, ErrorState, HeroPay, HeroVerdict, InfoTip, Loading, Notice, Segmented, Stat } from '../components/ui'
@@ -131,7 +132,9 @@ export default function PlayerProfile() {
                     {season === lastPlayed ? 'Worth this season' : `Worth in ${season}`}
                     <InfoTip text={`${WORTH_TIP} ${current.value.label}. ${current.value.interval_type}.`} label="About worth" />
                   </div>
-                  <div className="figure mt-1 text-[40px] font-medium leading-none tracking-[-0.02em]">{money(current.value.estimate)}</div>
+                  <div className="figure mt-1 text-[40px] font-medium leading-none tracking-[-0.02em]" data-testid="hero-worth">
+                    {money(current.value.estimate)}
+                  </div>
                   <HeroPay pay={current.salary.amount} typical={current.market?.estimate ?? null} />
                 </div>
                 <div className="tnum pb-1 text-[13px] text-muted sm:text-right">
@@ -270,6 +273,7 @@ export default function PlayerProfile() {
               />
             </div>
           </Card>
+          <ValueBreakdown v={current} />
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
             <Card title="Worth over his career" subtitle={hist.data?.note}>

@@ -389,3 +389,41 @@ test('the profile hero shows worth, pay and the verdict above the fold', async (
   await expect(card.locator('.label').filter({ hasText: /^Verdict$/ })).toHaveCount(0)
   await expect(card.locator('.label').filter({ hasText: /^Paid$/ })).toHaveCount(1)
 })
+
+// The breakdown rebuilds worth from the valuation payload, so its last row must land on the hero figure.
+test('the profile shows how its dollar figure is built, ending on the hero figure', async ({ page, request }) => {
+  const id = (await (await request.get('/api/v1/players?page_size=1')).json()).items[0].player_id
+  await page.goto(`/nba/players/${id}`)
+  const worth = page.getByTestId('hero-worth')
+  await expect(worth).toHaveText(/^\$/, { timeout: 20_000 })
+  const details = page.getByTestId('value-breakdown')
+  await expect(details).not.toHaveAttribute('open', '')
+  const summary = details.locator('summary')
+  await expect(summary).toContainText('How this figure is built')
+  await summary.focus()
+  await page.keyboard.press('Enter')
+  await expect(details).toHaveAttribute('open', '')
+  const total = details.getByTestId('breakdown-total')
+  await expect(total).toBeVisible()
+  await expect(total).toHaveText((await worth.textContent())!.trim())
+  await expect(details.locator('[data-testid=breakdown-step]')).toHaveCount(5)
+  const font = await details.locator('[data-testid=breakdown-step] .figure').first().evaluate((el) => getComputedStyle(el).fontFamily)
+  expect(font).toContain('Mono')
+})
+
+test('a player at or below replacement level is shown getting the baseline', async ({ page, request }) => {
+  const id = (await (await request.get('/api/v1/players?page_size=1')).json()).items[0].player_id
+  await page.route(/\/api\/v1\/players\/\d+\/valuation/, async (route) => {
+    const res = await route.fetch()
+    const body = await res.json()
+    body.value.points_above_replacement = -12
+    body.value.estimate = body.assumptions.baseline_salary
+    await route.fulfill({ response: res, json: body })
+  })
+  await page.goto(`/nba/players/${id}`)
+  await expect(page.getByTestId('hero-worth')).toHaveText(/^\$/, { timeout: 20_000 })
+  const details = page.getByTestId('value-breakdown')
+  await details.locator('summary').click()
+  await expect(details).toContainText('At or below replacement level, so he gets the baseline')
+  await expect(details.getByTestId('breakdown-total')).toHaveText((await page.getByTestId('hero-worth').textContent())!.trim())
+})

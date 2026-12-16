@@ -110,6 +110,22 @@ def test_valuation_matches_frontend_contract(client, season_player):
             assert sub <= set(v[key]), (key, sub - set(v[key]))
 
 
+def test_valuation_payload_rebuilds_its_dollar_figure(client, season_player):
+    """The profile's step-by-step breakdown rebuilds worth from the payload alone; pin that identity."""
+    season, top = season_player
+    v = client.get(f"{API}/players/{top['player_id']}/valuation", params={"season": season}).json()
+    a = v["assumptions"]
+    assert a["total_positive_par"] > 0 and a["pool_size"] > 0
+    par = v["value"]["points_above_replacement"]
+    rebuilt = a["baseline_salary"] + (a["budget"] - a["pool_size"] * a["baseline_salary"]) * max(
+        par, 0
+    ) / a["total_positive_par"]
+    assert rebuilt == pytest.approx(v["value"]["estimate"], abs=1)
+    # PAR itself follows from the impact, the expected role and the declared assumptions.
+    poss = v["value"]["expected_mpg"] * a["team_games"] * v["value"]["expected_availability"] * a["pace"] / 48
+    assert (v["contribution"]["estimate"] - a["replacement_level"]) * poss / 100 == pytest.approx(par, rel=1e-9)
+
+
 def test_league_rows_and_meta_match_frontend_contract(client, season_player):
     season, _ = season_player
     res = client.get(f"{API}/players", params={"season": season}).json()

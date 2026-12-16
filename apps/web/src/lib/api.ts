@@ -192,6 +192,8 @@ export interface Valuation {
     team_games: number
     pool_size: number
     pool_as_of: string
+    /** Sum of max(PAR, 0) over the reference pool: the denominator of every player's share. */
+    total_positive_par: number
     pool_note: string | null
     learned: string[]
     declared: string[]

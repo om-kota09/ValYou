@@ -62,3 +62,16 @@ export function summary(o: { worth: number | null | undefined; lo?: number | nul
   }
   return first
 }
+
+/** The five steps of the profile's "How this figure is built" section, from court impact to dollars. */
+export const BREAKDOWN = {
+  title: 'How this figure is built',
+  steps: {
+    impact: 'Impact against a replacement player',
+    time: 'Playing time',
+    par: 'Points above replacement',
+    share: 'Share of the league total',
+    dollars: 'Dollars',
+  },
+  baseline: 'At or below replacement level, so he gets the baseline',
+} as const
