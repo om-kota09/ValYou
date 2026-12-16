@@ -117,13 +117,16 @@ def test_valuation_payload_rebuilds_its_dollar_figure(client, season_player):
     a = v["assumptions"]
     assert a["total_positive_par"] > 0 and a["pool_size"] > 0
     par = v["value"]["points_above_replacement"]
-    rebuilt = a["baseline_salary"] + (a["budget"] - a["pool_size"] * a["baseline_salary"]) * max(
-        par, 0
-    ) / a["total_positive_par"]
+    rebuilt = (
+        a["baseline_salary"]
+        + (a["budget"] - a["pool_size"] * a["baseline_salary"]) * max(par, 0) / a["total_positive_par"]
+    )
     assert rebuilt == pytest.approx(v["value"]["estimate"], abs=1)
     # PAR itself follows from the impact, the expected role and the declared assumptions.
     poss = v["value"]["expected_mpg"] * a["team_games"] * v["value"]["expected_availability"] * a["pace"] / 48
-    assert (v["contribution"]["estimate"] - a["replacement_level"]) * poss / 100 == pytest.approx(par, rel=1e-9)
+    assert (v["contribution"]["estimate"] - a["replacement_level"]) * poss / 100 == pytest.approx(
+        par, rel=1e-9
+    )
 
 
 def test_league_rows_and_meta_match_frontend_contract(client, season_player):
