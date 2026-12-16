@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { NOT_FOUND_TITLE, NotFound } from './components/NotFound'
 import { ChunkLoaded, RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { Loading } from './components/ui'
 import { leagueOf } from './lib/leagues'
@@ -31,12 +32,17 @@ const PAGE_TITLES: Record<string, string> = {
   '/models': 'Models & Data',
 }
 
+// Addresses from before the NBA moved under /nba; each redirects to its /nba page.
+const LEGACY = /^\/(players(\/[^/]+)?|offseason|compare|scenario|models)$/
+
 function title(pathname: string): string {
-  const lg = leagueOf(pathname)
-  if (!lg) return 'ValYou · Player valuation for the NBA, NFL and MLB'
-  const rest = pathname.slice(lg.base.length).replace(/\/$/, '')
-  const page = PAGE_TITLES[rest] ?? (rest.startsWith('/players/') ? 'Player' : null)
-  return page ? `${lg.label} ${page} · ValYou` : 'ValYou'
+  const path = pathname.replace(/\/+$/, '') || '/'
+  const lg = leagueOf(path)
+  if (!lg) return path === '/' ? 'ValYou · Player valuation for the NBA, NFL and MLB' : LEGACY.test(path) ? 'ValYou' : NOT_FOUND_TITLE
+  const rest = path.slice(lg.base.length)
+  if (lg.nav.some((n) => n.to === path)) return `${lg.label} ${PAGE_TITLES[rest] ?? ''} · ValYou`
+  if (/^\/players\/[^/]+$/.test(rest)) return `${lg.label} Player · ValYou`
+  return NOT_FOUND_TITLE
 }
 
 /** Old NBA addresses (before the NBA moved under /nba) keep working. */
@@ -78,7 +84,7 @@ export default function App() {
             <Route path="/mlb/players" element={<MlbPlayers />} />
             <Route path="/mlb/players/:id" element={<MlbPlayer />} />
             <Route path="/mlb/models" element={<MlbModels />} />
-            <Route path="*" element={<div className="card p-6">Page not found.</div>} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
           <ChunkLoaded />
         </Suspense>

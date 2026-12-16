@@ -1,10 +1,20 @@
+import type { Meta } from './api'
+
 export type LeagueKey = 'nba' | 'nfl' | 'mlb'
+
+export interface NavItem {
+  to: string
+  label: string
+  end?: boolean
+  /** Shown only when this returns true for the NBA meta. The route itself always works. */
+  show?: (meta: Meta) => boolean
+}
 
 export interface League {
   key: LeagueKey
   label: string
   base: string
-  nav: { to: string; label: string; end?: boolean }[]
+  nav: NavItem[]
   credit: string
 }
 
@@ -16,7 +26,7 @@ export const LEAGUES: League[] = [
     nav: [
       { to: '/nba', label: 'Overview', end: true },
       { to: '/nba/players', label: 'Players' },
-      { to: '/nba/offseason', label: 'Off-season' },
+      { to: '/nba/offseason', label: 'Off-season', show: (m) => m.freshness?.latest_move_date != null || m.freshness?.upcoming_season != null },
       { to: '/nba/compare', label: 'Compare' },
       { to: '/nba/scenario', label: 'Scenario Lab' },
       { to: '/nba/models', label: 'Models & Data' },

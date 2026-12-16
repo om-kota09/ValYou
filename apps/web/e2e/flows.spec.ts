@@ -251,3 +251,46 @@ test('the NFL and MLB pages say plainly when their data is not loaded', async ({
     await expect(page.getByText(/Run `|valyou /)).toHaveCount(0)
   }
 })
+
+test('a bad address lands on a not-found page with a search and links onward', async ({ page }) => {
+  await page.goto('/nba/nope')
+  await expect(page.getByRole('heading', { level: 1, name: /not found/i })).toBeVisible()
+  await expect(page.locator('main').getByRole('combobox')).toBeVisible()
+  await expect(page.locator('main a[href="/nba"]')).toBeVisible()
+  await expect(page.locator('main a[href="/nba/players"]')).toBeVisible()
+  await expect(page).toHaveTitle(/not found/i)
+})
+
+test('an unknown player id shows the not-found page, without a Retry that cannot work', async ({ page }) => {
+  await page.goto('/nba/players/99999999')
+  // The page waits for the API's 404, which a cold dev server can take several seconds to send.
+  await expect(page.getByRole('heading', { level: 1, name: /not found/i })).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('main').getByRole('combobox')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0)
+  await expect(page).toHaveTitle(/not found/i)
+})
+
+test('a player id that is not a number sends no request and shows no validation text', async ({ page }) => {
+  const bad: string[] = []
+  page.on('request', (r) => {
+    if (/\/api\/v1\/players\/(NaN|abc)/.test(r.url())) bad.push(r.url())
+  })
+  await page.goto('/nba/players/abc')
+  await expect(page.getByRole('heading', { level: 1, name: /not found/i })).toBeVisible({ timeout: 20_000 })
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByText(/int_parsing/)).toHaveCount(0)
+  expect(bad).toEqual([])
+})
+
+test('the off-season page always has a heading, and its tab is hidden while there are no moves', async ({ page, request }, testInfo) => {
+  const meta = await (await request.get('/api/v1/meta')).json()
+  await page.goto('/nba/offseason')
+  await expect(page.getByRole('heading', { level: 1, name: /off-season moves/i })).toBeVisible()
+  // The tab waits for the meta; the footer shows the meta's game date once it has arrived.
+  await expect(page.getByRole('contentinfo').getByText(/Games through/)).toBeVisible()
+  if (testInfo.project.name !== 'desktop') await page.getByRole('button', { name: 'Menu' }).click()
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await expect(nav.getByRole('link', { name: 'Players' })).toBeVisible()
+  const hasMoves = meta.freshness?.latest_move_date != null || meta.freshness?.upcoming_season != null
+  await expect(nav.getByRole('link', { name: 'Off-season' })).toHaveCount(hasMoves ? 1 : 0)
+})

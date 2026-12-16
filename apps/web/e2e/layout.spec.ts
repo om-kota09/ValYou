@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 // document wider than the screen: that shows up as a sideways scroll on every page.
 test.use({ viewport: { width: 320, height: 640 } })
 
-const PAGES = ['/', '/nba', '/nba/players', '/nba/compare', '/nba/scenario', '/nba/models', '/nfl', '/nfl/players', '/nfl/models', '/mlb', '/mlb/players', '/mlb/models']
+const PAGES = ['/', '/nba', '/nba/players', '/nba/compare', '/nba/scenario', '/nba/models', '/nba/offseason', '/nba/nope', '/nfl', '/nfl/players', '/nfl/models', '/mlb', '/mlb/players', '/mlb/models']
 
 async function sidewaysOverflow(page: Page): Promise<number> {
   await page.waitForLoadState('networkidle')

@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ValueRangeBar } from '../../components/charts'
+import { NotFound } from '../../components/NotFound'
 import { Card, ErrorState, InfoTip, Initials, Loading, Stat, Verdict } from '../../components/ui'
 import { likely, summary } from '../../lib/words'
-import { apiGet } from '../../lib/api'
+import { apiGet, isNotFound } from '../../lib/api'
 import { money, num } from '../../lib/format'
 import { JOB_LABEL, type MlbPlayer as Data, type MlbSeasonRow } from '../../lib/mlb'
 
@@ -24,7 +25,8 @@ export default function MlbPlayer() {
   const { id } = useParams()
   const [sp, setSp] = useSearchParams()
   const sid = useId()
-  const q = useQuery({ queryKey: ['mlb-player', id], queryFn: ({ signal }) => apiGet<Data>(`/mlb/players/${id}`, undefined, signal) })
+  const q = useQuery({ queryKey: ['mlb-player', id], queryFn: ({ signal }) => apiGet<Data>(`/mlb/players/${encodeURIComponent(id ?? '')}`, undefined, signal), enabled: !!id?.trim() })
+  if (!id?.trim() || isNotFound(q.error)) return <NotFound player />
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   if (!q.data) return <Loading rows={8} />
   const p = q.data

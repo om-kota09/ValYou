@@ -93,3 +93,8 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
       CLI commands. A route error boundary now reloads once and otherwise shows "This page hit a
       problem" under the header, gateway errors say the site may be waking up, and nginx no longer
       caches index.html. Regression test: `e2e/flows.spec.ts`.
+- [x] A bad address showed a lone "Page not found." card, an unknown player offered a Retry that
+      could never work, /nba/players/abc printed raw validation JSON, and the Off-season tab was an
+      empty box with no heading. These now land on a not-found page with a heading, a player search
+      and links onward; Retry shows only for errors that can pass; the Off-season tab hides while
+      there are no moves. Regression tests: `e2e/flows.spec.ts`, `e2e/a11y.spec.ts`, `e2e/layout.spec.ts`.

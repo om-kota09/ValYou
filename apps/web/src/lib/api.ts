@@ -13,6 +13,11 @@ export class ApiError extends Error {
   }
 }
 
+/** The API says there is no such thing (404), or the address is not one it accepts (422). */
+export function isNotFound(err: unknown): boolean {
+  return err instanceof ApiError && (err.status === 404 || err.status === 422)
+}
+
 type Params = Record<string, string | number | boolean | null | undefined>
 
 function qs(params?: Params): string {
@@ -33,7 +38,7 @@ export async function apiGet<T>(path: string, params?: Params, signal?: AbortSig
     if ((e as Error).name === 'AbortError') throw e
     throw new ApiError(0, UNREACHABLE)
   }
-  return handle<T>(res)
+  return handle<T>(res, 'That address is not valid.')
 }
 
 export async function apiPost<T>(path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
@@ -57,7 +62,8 @@ export async function apiUpload<T>(path: string, file: File, headers?: Record<st
   return handle<T>(res)
 }
 
-async function handle<T>(res: Response): Promise<T> {
+/** `invalid` is what a reader sees for a FastAPI validation error, whose detail is a list of field problems. */
+async function handle<T>(res: Response, invalid = 'Some of these inputs are not valid.'): Promise<T> {
   const text = await res.text()
   let data: unknown = null
   try {
@@ -68,7 +74,9 @@ async function handle<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const d = data as { detail?: unknown; code?: string } | null
     let msg = `Request failed (${res.status})`
-    if (d?.detail) msg = typeof d.detail === 'string' ? d.detail : JSON.stringify(d.detail)
+    if (typeof d?.detail === 'string') msg = d.detail
+    else if (Array.isArray(d?.detail)) msg = invalid
+    else if (d?.detail) msg = JSON.stringify(d.detail)
     // A gateway error comes from the proxy in front of a sleeping or restarting server, not from ValYou.
     if (res.status === 502 || res.status === 503 || res.status === 504) msg = UNREACHABLE
     throw new ApiError(res.status, msg, d?.code)

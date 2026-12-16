@@ -53,10 +53,33 @@ export default function Offseason() {
   // The team list and net-value table always come from the unfiltered season.
   const all = useQuery({ queryKey: ['offseason', 'all', null], queryFn: ({ signal }) => apiGet<OffseasonResponse>('/offseason', undefined, signal) })
 
-  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
-  if (!q.data || !all.data) return <Loading rows={8} />
   const d = q.data
-  if (!d.season) return <Empty title="No off-season data yet">Moves appear after the next data build.</Empty>
+  const failed = q.isError ? q : all.isError ? all : null
+  if (failed || !d?.season || !all.data)
+    return (
+      <div className="space-y-5">
+        <PageHeader eyebrow="Off-season" title="Off-season moves">
+          Trades, signings, draft-pick deals, waivers and departures between one season and the next, with each player&apos;s estimated value.
+        </PageHeader>
+        {failed ? (
+          <ErrorState error={failed.error} onRetry={() => failed.refetch()} />
+        ) : !d || !all.data ? (
+          <Loading rows={8} />
+        ) : (
+          <Empty title="No off-season moves in this data">
+            Trades, signings and departures appear here between the Finals and opening night. Until then, see the{' '}
+            <Link className="link" to="/nba">
+              overview
+            </Link>{' '}
+            or{' '}
+            <Link className="link" to="/nba/players">
+              every player
+            </Link>
+            .
+          </Empty>
+        )}
+      </div>
+    )
   const teams = all.data.teams
   return (
     <div className="space-y-5">

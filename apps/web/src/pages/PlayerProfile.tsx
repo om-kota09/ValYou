@@ -3,9 +3,10 @@ import { FlaskConical, GitCompare } from 'lucide-react'
 import { useId } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { DriverBars, HistoryChart, ValueRangeBar } from '../components/charts'
+import { NotFound } from '../components/NotFound'
 import { useMeta } from '../lib/meta'
 import { Avatar, Badge, Card, Delta, Empty, ErrorState, InfoTip, Loading, Notice, Segmented, Stat, Verdict } from '../components/ui'
-import { apiGet, type HistoryPoint, type PlayerInfo, type Valuation } from '../lib/api'
+import { apiGet, isNotFound, type HistoryPoint, type PlayerInfo, type Valuation } from '../lib/api'
 import { date, money, num, pct, STATUS_LABELS, WINDOW_LABELS } from '../lib/format'
 import { TYPICAL, TYPICAL_TIP, WORTH_TIP, likely, summary } from '../lib/words'
 
@@ -18,11 +19,13 @@ interface GameLogs {
 
 export default function PlayerProfile() {
   const { id } = useParams()
+  // Only a plain positive whole number reaches the API: anything else ("abc", "1e3", "-4") is a bad link.
+  const validId = /^[1-9]\d*$/.test(id ?? '')
   const pid = Number(id)
   const meta = useMeta()
   const [sp, setSp] = useSearchParams()
   const ids = { asof: useId(), start: useId(), end: useId() }
-  const info = useQuery({ queryKey: ['player', pid], queryFn: ({ signal }) => apiGet<PlayerInfo>(`/players/${pid}`, undefined, signal) })
+  const info = useQuery({ queryKey: ['player', pid], queryFn: ({ signal }) => apiGet<PlayerInfo>(`/players/${pid}`, undefined, signal), enabled: validId })
   const lastPlayed = info.data?.seasons.filter((s) => s.games > 0).map((s) => s.season).pop()
   const season = sp.get('season') ?? lastPlayed ?? meta.data?.default_season ?? ''
   const seasonMeta = meta.data?.seasons.find((s) => s.id === season)
@@ -44,12 +47,13 @@ export default function PlayerProfile() {
     queryKey: ['valuation', pid, season, window, asOf, start, end, playoffs],
     queryFn: ({ signal }) =>
       apiGet<Valuation>(`/players/${pid}/valuation`, { season, window, as_of: asOf, start: window === 'custom' ? start : null, end: window === 'custom' ? end : null, include_playoffs: playoffs ? 'true' : null }, signal),
-    enabled: !!season && !!asOf && customReady,
+    enabled: validId && !!season && !!asOf && customReady,
     placeholderData: keepPreviousData,
   })
-  const hist = useQuery({ queryKey: ['history', pid], queryFn: ({ signal }) => apiGet<{ points: HistoryPoint[]; note: string }>(`/players/${pid}/history`, undefined, signal) })
-  const logs = useQuery({ queryKey: ['logs', pid, season], queryFn: ({ signal }) => apiGet<GameLogs>(`/players/${pid}/game-logs`, { season, page_size: 15 }, signal), enabled: !!season })
+  const hist = useQuery({ queryKey: ['history', pid], queryFn: ({ signal }) => apiGet<{ points: HistoryPoint[]; note: string }>(`/players/${pid}/history`, undefined, signal), enabled: validId })
+  const logs = useQuery({ queryKey: ['logs', pid, season], queryFn: ({ signal }) => apiGet<GameLogs>(`/players/${pid}/game-logs`, { season, page_size: 15 }, signal), enabled: validId && !!season })
 
+  if (!validId || isNotFound(info.error)) return <NotFound player />
   if (info.isError) return <ErrorState error={info.error} onRetry={() => info.refetch()} />
   if (!info.data || !meta.data) return <Loading rows={8} />
   const p = info.data

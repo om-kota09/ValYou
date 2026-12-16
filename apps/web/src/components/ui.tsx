@@ -130,6 +130,13 @@ export function Spinner({ label }: { label?: string }) {
   )
 }
 
+/** Whether asking again could help: no answer, a timeout, rate limiting or a server error. A 404 or a bad address will not change. */
+function retryable(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return true
+  const s = error.status
+  return s === 0 || s === 408 || s === 429 || s >= 500
+}
+
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const msg = error instanceof ApiError ? error.message : error instanceof Error ? error.message : 'Something went wrong.'
   return (
@@ -139,7 +146,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
         <div className="font-semibold">Could not load this</div>
         <div className="text-muted">{msg}</div>
       </div>
-      {onRetry && (
+      {onRetry && retryable(error) && (
         <button className="btn" onClick={onRetry}>
           <RefreshCw size={14} aria-hidden /> Retry
         </button>

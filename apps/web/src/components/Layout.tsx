@@ -67,7 +67,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const league = lg?.key ?? null
   const nflMeta = useNflMeta()
   const mlbMeta = useMlbMeta()
-  const items = lg?.nav ?? []
+  // An item with a show() test waits for the meta, so the Off-season tab never flashes in and out.
+  const items = (lg?.nav ?? []).filter((i) => !i.show || (meta.data ? i.show(meta.data) : false))
   // Close the mobile menu on navigation (adjusting state during render).
   const [path, setPath] = useState(loc.pathname)
   if (path !== loc.pathname) {
