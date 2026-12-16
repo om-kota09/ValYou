@@ -137,3 +137,17 @@ export const JOB_LABEL: Record<string, string> = Object.fromEntries(MLB_GROUPS.f
 export function useMlbMeta() {
   return useQuery({ queryKey: ['mlb-meta'], queryFn: ({ signal }) => apiGet<MlbMeta>('/mlb/meta', undefined, signal), staleTime: 60_000 })
 }
+
+/**
+ * The most underpaid valued player of the last season with salaries, one row, for the home page.
+ * Runs only when MLB data is loaded.
+ */
+export function useMlbTop(meta: MlbMeta | undefined) {
+  const season = meta?.available ? meta.last_salary_season ?? meta.default_season ?? meta.latest_season : undefined
+  return useQuery({
+    queryKey: ['mlb-top', season],
+    queryFn: ({ signal }) => apiGet<MlbPlayersResponse>('/mlb/players', { season, sort: 'surplus', order: 'desc', valued_only: true, page_size: 1 }, signal),
+    enabled: season !== undefined,
+    staleTime: 60_000,
+  })
+}

@@ -122,3 +122,7 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
       closed-by-default "How this figure is built" section: five steps from impact against
       replacement to dollars, computed from the valuation payload, whose last row equals the hero
       figure (a pytest pins the same identity on the server). Regression tests: `backend/tests/test_api.py`, `e2e/flows.spec.ts`.
+- [x] The home page was prose and three text cards with no figure or verdict. Each loaded league's
+      card now names its top player of the season with his worth and verdict (against typical pay
+      when the season has no salaries), linking to that season; wide screens show his likely range
+      bar, and the eyebrow states leagues, first season and latest NBA game. Regression test: `e2e/flows.spec.ts`.

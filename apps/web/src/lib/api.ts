@@ -18,7 +18,7 @@ export function isNotFound(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 404 || err.status === 422)
 }
 
-type Params = Record<string, string | number | boolean | null | undefined>
+export type Params = Record<string, string | number | boolean | null | undefined>
 
 function qs(params?: Params): string {
   if (!params) return ''
@@ -146,6 +146,17 @@ export interface PlayersResponse {
   page_size: number
   items: LeagueRow[]
   empty_reason: string | null
+}
+
+/**
+ * The query for a season's top NBA player: the most underpaid regular (20+ games), or, in a season
+ * without salaries, the one whose worth most exceeds typical pay. One row, for the home page.
+ */
+export function nbaTopParams(meta: Meta): Params | null {
+  const season = meta.default_season
+  if (!season) return null
+  const salaried = meta.seasons.find((s) => s.id === season)?.has_salary ?? false
+  return { season, sort: salaried ? 'surplus' : 'value_vs_market', order: 'desc', min_games: 20, page_size: 1 }
 }
 
 export interface Driver {

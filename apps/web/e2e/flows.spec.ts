@@ -151,6 +151,28 @@ test('the home page leads to all three leagues, and old NBA links still work', a
   await expect(page).toHaveURL(/\/nba\/players$/)
 })
 
+// The first screen shows the product working: each loaded league names its top player of the
+// season, with his worth and the verdict, and a wide screen draws that player's likely range.
+test('the home page names each league top player and links to his season', async ({ page, request }, testInfo) => {
+  const meta = await (await request.get('/api/v1/meta')).json()
+  const season = meta.default_season as string
+  const salaried = (meta.seasons as { id: string; has_salary: boolean }[]).find((s) => s.id === season)?.has_salary
+  const sort = salaried ? 'surplus' : 'value_vs_market'
+  const top = (await (await request.get(`/api/v1/players?season=${season}&sort=${sort}&order=desc&min_games=20&page_size=1`)).json()).items[0] as { player_id: number; name: string }
+  await page.goto('/')
+  const link = page.getByRole('link', { name: new RegExp(top.name) })
+  await expect(link).toHaveAttribute('href', new RegExp(`^/nba/players/${top.player_id}\\?season=${season}$`))
+  // Without salaries the verdict compares worth with typical pay.
+  if (!salaried) await expect(link).toContainText(/typical/)
+  const nfl = await (await request.get('/api/v1/nfl/meta')).json()
+  const mlb = await (await request.get('/api/v1/mlb/meta')).json()
+  if (!mlb.available) await expect(page.getByText(/MLB 20\d\d/)).toHaveCount(0)
+  if (!nfl.available) await expect(page.getByText(/NFL 20\d\d/)).toHaveCount(0)
+  const range = page.locator('figure[aria-label*="likely"]')
+  if (testInfo.project.name === 'desktop') await expect(range).toBeVisible()
+  else await expect(range).toHaveCount(0)
+})
+
 test('the MLB pages load, with or without MLB data', async ({ page, request }) => {
   const meta = await (await request.get('/api/v1/mlb/meta')).json()
   await page.goto('/')

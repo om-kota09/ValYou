@@ -37,6 +37,13 @@ export interface NflRow {
   market_hi: number | null
 }
 
+/** One page of /nfl/players. */
+export interface NflPlayersResponse {
+  season: number
+  total: number
+  items: NflRow[]
+}
+
 export interface NflOverview {
   season: number
   latest_week: number | null
@@ -90,4 +97,15 @@ export function useNflMeta() {
 /** "Season 2026 · week 13" for a season in progress, "2025 season" otherwise. */
 export function seasonLabel(season: number, latestWeek: number | null | undefined, inProgress: boolean): string {
   return inProgress && latestWeek ? `${season} season through week ${latestWeek}` : `${season} season`
+}
+
+/** The default season's most underpaid valued player, one row, for the home page. Runs only when NFL data is loaded. */
+export function useNflTop(meta: NflMeta | undefined) {
+  const season = meta?.available ? meta.default_season ?? meta.latest_season : undefined
+  return useQuery({
+    queryKey: ['nfl-top', season],
+    queryFn: ({ signal }) => apiGet<NflPlayersResponse>('/nfl/players', { season, sort: 'surplus', order: 'desc', valued_only: true, page_size: 1 }, signal),
+    enabled: season !== undefined,
+    staleTime: 60_000,
+  })
 }
