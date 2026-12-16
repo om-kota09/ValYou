@@ -121,6 +121,15 @@ export function Loading({ label = 'Loading…', rows = 3 }: { label?: string; ro
   )
 }
 
+/** A visually hidden live region: screen readers read out its text whenever it changes. Keep it mounted. */
+export function LiveStatus({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+      {children}
+    </p>
+  )
+}
+
 export function Spinner({ label }: { label?: string }) {
   return (
     <span className="inline-flex items-center gap-2 text-[13px] text-muted" role="status">

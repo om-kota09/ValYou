@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect } from 'react'
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useRef } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigationType, useParams } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { NOT_FOUND_TITLE, NotFound } from './components/NotFound'
 import { ChunkLoaded, RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { Loading } from './components/ui'
 import { leagueOf } from './lib/leagues'
+import { usePageTitle } from './lib/title'
 
 const Home = lazy(() => import('./pages/Home'))
 const Compare = lazy(() => import('./pages/Compare'))
@@ -54,11 +55,24 @@ function LegacyNba({ to }: { to: string }) {
 
 export default function App() {
   const loc = useLocation()
+  const navType = useNavigationType()
+  // Profiles and Compare replace this generic title with their own once their data loads (useTitle).
+  const pageTitle = usePageTitle(title(loc.pathname))
+  // A new page opens at the top with focus on its content. Back and Forward (POP) keep the
+  // browser's restored scroll, redirects (REPLACE, such as an old /players address on first load)
+  // leave focus at the start of the document, a #fragment scrolls to its target, and query-string
+  // changes (filters, sorting) never move focus or scroll, because only the pathname is watched.
+  const prevPath = useRef(loc.pathname)
   useEffect(() => {
-    document.title = title(loc.pathname)
+    if (prevPath.current === loc.pathname) return
+    prevPath.current = loc.pathname
+    if (navType !== 'PUSH' || loc.hash) return
+    window.scrollTo(0, 0)
+    document.getElementById('main')?.focus({ preventScroll: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on pathname changes only
   }, [loc.pathname])
   return (
-    <Layout>
+    <Layout title={pageTitle}>
       <RouteErrorBoundary key={loc.pathname} pathname={loc.pathname}>
         <Suspense fallback={<Loading rows={5} />}>
           <Routes>

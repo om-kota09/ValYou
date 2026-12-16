@@ -6,6 +6,7 @@ import { NotFound } from '../../components/NotFound'
 import { Card, ErrorState, InfoTip, Initials, Loading, Notice, Stat, Verdict } from '../../components/ui'
 import { likely, summary } from '../../lib/words'
 import { apiGet, isNotFound } from '../../lib/api'
+import { useTitle } from '../../lib/title'
 import { money, num, pct } from '../../lib/format'
 import { type NflPlayer as Data, type NflSeasonRow } from '../../lib/nfl'
 
@@ -29,18 +30,23 @@ function age(birth: string | null, season: number): string | null {
   return birth ? `age ${season - Number(birth.slice(0, 4))} in ${season}` : null
 }
 
+/** The season row the page shows: the one in the address if the player has it, otherwise his latest. */
+function shownSeason<T extends { season: number }>(seasons: T[], wanted: string | null): T | undefined {
+  return seasons.find((x) => x.season === Number(wanted)) ?? seasons[seasons.length - 1]
+}
+
 export default function NflPlayer() {
   const { id } = useParams()
   const [sp, setSp] = useSearchParams()
   const sid = useId()
   const q = useQuery({ queryKey: ['nfl-player', id], queryFn: ({ signal }) => apiGet<Data>(`/nfl/players/${encodeURIComponent(id ?? '')}`, undefined, signal), enabled: !!id?.trim() })
+  useTitle(q.data?.name, q.data ? shownSeason(q.data.seasons, sp.get('season'))?.season : null, 'NFL')
   if (!id?.trim() || isNotFound(q.error)) return <NotFound player />
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   if (!q.data) return <Loading rows={8} />
   const p = q.data
   const seasons = p.seasons
-  const season = Number(sp.get('season') ?? seasons[seasons.length - 1]?.season ?? p.latest_season)
-  const s: NflSeasonRow | undefined = seasons.find((x) => x.season === season) ?? seasons[seasons.length - 1]
+  const s: NflSeasonRow | undefined = shownSeason(seasons, sp.get('season'))
   const inProgress = s?.season === p.latest_season && (p.latest_week ?? 18) < 18
   const lines = statLines(p.position_group)
   return (

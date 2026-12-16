@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Legend, Rectangle, ResponsiveContainer, Tooltip, XAxis, YAxis, type BarShapeProps, type LegendPayload } from 'recharts'
 import { useMeta } from '../lib/meta'
+import { useTitle } from '../lib/title'
 import { ChartTip } from '../components/charts'
 import { PlayerSearch } from '../components/PlayerSearch'
 import { Card, ErrorState, Loading, Notice, PageHeader, Segmented, Verdict } from '../components/ui'
@@ -141,6 +142,9 @@ export default function Compare() {
     if (p) return p.ok ? p.valuation.player.name : (p.name ?? `Player ${id}`)
     return `Player ${id}`
   }
+  // The tab names the chosen players once their names have loaded: 'Jokic vs Embiid · Compare · ValYou'.
+  const named = ids.length > 0 && infos.every((r) => r.data?.name)
+  useTitle(named ? ids.map((id, i) => surname(nameOf(id, i), 40)).join(' vs ') : null, 'Compare')
   if (meta.isError) return <ErrorState error={meta.error} onRetry={() => meta.refetch()} />
   if (!meta.data) return <Loading rows={5} />
   const suggestions = (top.data?.items ?? []).filter((r) => !ids.includes(r.player_id))

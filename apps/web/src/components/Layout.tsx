@@ -8,6 +8,7 @@ import { LEAGUES, leagueOf, profileHref, type LeagueKey } from '../lib/leagues'
 import { useMlbMeta } from '../lib/mlb'
 import { useNflMeta } from '../lib/nfl'
 import { PlayerSearch } from './PlayerSearch'
+import { LiveStatus } from './ui'
 
 function LeagueSwitch({ current }: { current: LeagueKey | null }) {
   return (
@@ -57,7 +58,23 @@ export function Wordmark() {
   )
 }
 
-export function Layout({ children }: { children: ReactNode }) {
+/**
+ * Reads the page title out after a page change, for screen readers. It stays quiet on the first
+ * page load, which screen readers announce themselves, and follows the title when a page names
+ * itself once its data loads (a player's profile).
+ */
+function RouteAnnouncer({ title }: { title: string }) {
+  const [message, setMessage] = useState('')
+  // Adjusting state during render: announce once the title differs from the one the site opened with.
+  const [last, setLast] = useState(title)
+  if (last !== title) {
+    setLast(title)
+    setMessage(title)
+  }
+  return <LiveStatus>{message}</LiveStatus>
+}
+
+export function Layout({ children, title }: { children: ReactNode; title: string }) {
   const [theme, toggle] = useTheme()
   const [open, setOpen] = useState(false)
   const loc = useLocation()
@@ -118,6 +135,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:p-2">
         Skip to content
       </a>
+      <RouteAnnouncer title={title} />
       <header className="sticky top-0 z-30 border-b border-border bg-bg/85 backdrop-blur-md">
         <div className="page flex h-14 items-stretch gap-2 sm:gap-6">
           <div className="flex items-center gap-2 sm:gap-3">
@@ -146,7 +164,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </div>
       )}
-      <main id="main" className="page min-w-0 flex-1 py-6 lg:py-10">
+      <main id="main" tabIndex={-1} className="page min-w-0 flex-1 py-6 focus:outline-none lg:py-10">
         {m?.data_mode === 'demo' && (
           <div className="mb-6 rounded-md border border-warn/40 bg-warn-soft px-3 py-2 text-[14px] font-medium text-warn">
             Demo mode: every player, team, salary and game here is synthetic and fictional.

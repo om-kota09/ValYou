@@ -98,3 +98,7 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
       empty box with no heading. These now land on a not-found page with a heading, a player search
       and links onward; Retry shows only for errors that can pass; the Off-season tab hides while
       there are no moves. Regression tests: `e2e/flows.spec.ts`, `e2e/a11y.spec.ts`, `e2e/layout.spec.ts`.
+- [x] Opening a player from the bottom of a table landed mid-page, every profile tab read "NBA
+      Player · ValYou", and screen readers heard nothing on a page change. New pages now open at
+      the top with focus on the content while Back keeps the place, a polite status line reads the
+      new title, and profiles and Compare name their players in the tab. Regression test: `e2e/flows.spec.ts`.

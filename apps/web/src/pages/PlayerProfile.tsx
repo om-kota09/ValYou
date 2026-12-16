@@ -5,6 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { DriverBars, HistoryChart, ValueRangeBar } from '../components/charts'
 import { NotFound } from '../components/NotFound'
 import { useMeta } from '../lib/meta'
+import { useTitle } from '../lib/title'
 import { Avatar, Badge, Card, Delta, Empty, ErrorState, InfoTip, Loading, Notice, Segmented, Stat, Verdict } from '../components/ui'
 import { apiGet, isNotFound, type HistoryPoint, type PlayerInfo, type Valuation } from '../lib/api'
 import { date, money, num, pct, STATUS_LABELS, WINDOW_LABELS } from '../lib/format'
@@ -51,6 +52,7 @@ export default function PlayerProfile() {
     placeholderData: keepPreviousData,
   })
   const hist = useQuery({ queryKey: ['history', pid], queryFn: ({ signal }) => apiGet<{ points: HistoryPoint[]; note: string }>(`/players/${pid}/history`, undefined, signal), enabled: validId })
+  useTitle(info.data?.name, season, 'NBA')
   const logs = useQuery({ queryKey: ['logs', pid, season], queryFn: ({ signal }) => apiGet<GameLogs>(`/players/${pid}/game-logs`, { season, page_size: 15 }, signal), enabled: validId && !!season })
 
   if (!validId || isNotFound(info.error)) return <NotFound player />

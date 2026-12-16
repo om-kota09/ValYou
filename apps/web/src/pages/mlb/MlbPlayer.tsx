@@ -6,6 +6,7 @@ import { NotFound } from '../../components/NotFound'
 import { Card, ErrorState, InfoTip, Initials, Loading, Stat, Verdict } from '../../components/ui'
 import { likely, summary } from '../../lib/words'
 import { apiGet, isNotFound } from '../../lib/api'
+import { useTitle } from '../../lib/title'
 import { money, num } from '../../lib/format'
 import { JOB_LABEL, type MlbPlayer as Data, type MlbSeasonRow } from '../../lib/mlb'
 
@@ -21,18 +22,23 @@ function jobName(job: string): string {
   return JOB_LABEL[job] ?? job
 }
 
+/** The season row the page shows: the one in the address if the player has it, otherwise his latest. */
+function shownSeason<T extends { season: number }>(seasons: T[], wanted: string | null): T | undefined {
+  return seasons.find((x) => x.season === Number(wanted)) ?? seasons[seasons.length - 1]
+}
+
 export default function MlbPlayer() {
   const { id } = useParams()
   const [sp, setSp] = useSearchParams()
   const sid = useId()
   const q = useQuery({ queryKey: ['mlb-player', id], queryFn: ({ signal }) => apiGet<Data>(`/mlb/players/${encodeURIComponent(id ?? '')}`, undefined, signal), enabled: !!id?.trim() })
+  useTitle(q.data?.name, q.data ? shownSeason(q.data.seasons, sp.get('season'))?.season : null, 'MLB')
   if (!id?.trim() || isNotFound(q.error)) return <NotFound player />
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   if (!q.data) return <Loading rows={8} />
   const p = q.data
   const seasons = p.seasons
-  const season = Number(sp.get('season') ?? seasons[seasons.length - 1]?.season ?? p.latest_season)
-  const s: MlbSeasonRow | undefined = seasons.find((x) => x.season === season) ?? seasons[seasons.length - 1]
+  const s: MlbSeasonRow | undefined = shownSeason(seasons, sp.get('season'))
   const job = s?.jobs.map((j) => j.valued_as).join(' + ') || s?.position || s?.role || p.position || p.role
   const age = p.birth_date && s ? s.season - Number(p.birth_date.slice(0, 4)) : null
   const batted = (s?.pa ?? 0) > 0

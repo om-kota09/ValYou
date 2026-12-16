@@ -98,6 +98,11 @@ body {
   color: var(--text);
 }
 
+/* Keep the skip link's target and anything scrolled into view by focus clear of the 57px sticky header. */
+html {
+  scroll-padding-top: 72px;
+}
+
 body {
   font-family: var(--font-sans);
   font-size: 15px;

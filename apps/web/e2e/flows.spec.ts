@@ -294,3 +294,48 @@ test('the off-season page always has a heading, and its tab is hidden while ther
   const hasMoves = meta.freshness?.latest_move_date != null || meta.freshness?.upcoming_season != null
   await expect(nav.getByRole('link', { name: 'Off-season' })).toHaveCount(hasMoves ? 1 : 0)
 })
+
+test('a new page opens at the top with focus on it, and Back keeps the place', async ({ page }) => {
+  await page.goto('/nba/players')
+  const last = page.locator('table.data tbody tr').last().getByRole('link').first()
+  await last.scrollIntoViewIfNeeded()
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
+  await last.click()
+  await expect(page).toHaveURL(/\/nba\/players\/\d+/)
+  // The list can stay on screen for a moment after the address changes, while the profile's code loads.
+  await expect(page.locator('main h1')).toBeVisible()
+  await expect(page.locator('main h1')).not.toHaveText('Every player in the league pool')
+  await expect(page.locator('main')).toBeFocused()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await page.goBack()
+  await expect(page.locator('table.data tbody tr').last()).toBeVisible()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0)
+})
+
+test('a page change is announced by its title', async ({ page }, testInfo) => {
+  await page.goto('/nba')
+  // The overview's data can be slow on a cold server; the header works without it.
+  if (testInfo.project.name !== 'desktop') await page.getByRole('button', { name: 'Menu' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Players' }).click()
+  await expect(page).toHaveURL(/\/nba\/players$/)
+  await expect(page.getByRole('status').filter({ hasText: 'Players' })).toBeAttached()
+})
+
+test('a profile tab is titled with the player name', async ({ page, request }) => {
+  const first = (await (await request.get('/api/v1/players?page_size=1')).json()).items[0] as { player_id: number; name: string }
+  await page.goto(`/nba/players/${first.player_id}`)
+  const escaped = first.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  await expect(page).toHaveTitle(new RegExp(`^${escaped} ·`), { timeout: 20_000 })
+})
+
+test('typing in the Players name filter keeps focus and the scroll position', async ({ page }) => {
+  await page.goto('/nba/players')
+  await expect(page.locator('table.data tbody tr').first()).toBeVisible()
+  const input = page.getByLabel('Name')
+  await input.click()
+  const before = await page.evaluate(() => scrollY)
+  await input.pressSequentially('jo', { delay: 50 })
+  await expect(page).toHaveURL(/q=jo/)
+  await expect(input).toBeFocused()
+  expect(await page.evaluate(() => scrollY)).toBe(before)
+})

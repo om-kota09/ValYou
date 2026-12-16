@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { LEAGUES, leagueOf, profileHref } from '../lib/leagues'
+import { useTitle } from '../lib/title'
 import { PlayerSearch } from './PlayerSearch'
 import { PageHeader } from './ui'
 
@@ -12,9 +12,8 @@ export function NotFound({ player = false }: { player?: boolean }) {
   const nav = useNavigate()
   const lg = leagueOf(pathname)
   const key = lg?.key ?? null
-  useEffect(() => {
-    document.title = NOT_FOUND_TITLE
-  }, [])
+  // The tab says so even on a player address, whose generic title would read 'NBA Player'.
+  useTitle('Page not found')
   const links = lg
     ? [
         { to: lg.base, label: `${lg.label} overview` },
