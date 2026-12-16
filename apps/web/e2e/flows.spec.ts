@@ -213,3 +213,41 @@ test('the MLB list has no Salary column in a season without salaries', async ({ 
   await expect(page.getByRole('columnheader', { name: 'Salary' })).toHaveCount(0)
   await expect(page.locator('table.data tbody tr').first().locator('td')).toHaveCount(8)
 })
+
+test('a page whose code fails to load shows an error under the header, without a reload loop', async ({ page }, testInfo) => {
+  // A reload for this path already happened (the guard is set), so the boundary shows its message.
+  await page.addInitScript(() => sessionStorage.setItem('valyou-chunk-reload', '/nba/scenario'))
+  // Dev serves /src/pages/ScenarioLab.tsx, a build serves assets/ScenarioLab-*.js: abort both.
+  await page.route((url) => /\/ScenarioLab[^/]*$/.test(url.pathname), (route) => route.abort())
+  let loads = 0
+  page.on('load', () => loads++)
+  await page.goto('/nba')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  if (testInfo.project.name !== 'desktop') await page.getByRole('button', { name: 'Menu' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Scenario Lab' }).click()
+  await expect(page).toHaveURL(/\/nba\/scenario$/)
+  await expect(page.getByRole('alert')).toContainText('problem')
+  await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'ValYou home' })).toBeVisible()
+  if (testInfo.project.name === 'desktop') await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+  expect(loads).toBe(1)
+})
+
+test('a server that is waking up gets plain error copy', async ({ page }) => {
+  await page.route('**/api/v1/overview*', (route) => route.fulfill({ status: 502, body: '<html>' }))
+  await page.goto('/nba')
+  // Server errors are retried three times (about 7 seconds) before the message shows.
+  await expect(page.getByText(/waking up/).first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/backend/)).toHaveCount(0)
+  await expect(page.getByText(/502/)).toHaveCount(0)
+})
+
+test('the NFL and MLB pages say plainly when their data is not loaded', async ({ page, request }) => {
+  for (const league of ['nfl', 'mlb'] as const) {
+    const meta = await (await request.get(`/api/v1/${league}/meta`)).json()
+    if (meta.available) continue
+    await page.goto(`/${league}`)
+    await expect(page.getByText(/not loaded on this site yet/).first()).toBeVisible()
+    await expect(page.getByText(/Run `|valyou /)).toHaveCount(0)
+  }
+})

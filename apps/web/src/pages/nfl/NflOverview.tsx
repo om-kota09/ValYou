@@ -12,11 +12,12 @@ import { AXIS_TICK } from '../../lib/chartStyle'
 import { money, moneyAxis, niceTicks, num } from '../../lib/format'
 import { seasonLabel, useNflMeta, type NflOverview as Data, type NflRow } from '../../lib/nfl'
 
-export function NflUnavailable({ reason }: { reason?: string }) {
+/** Shown while this site has no NFL build. Operators find the build command in the README. */
+export function NflUnavailable() {
   return (
     <div>
-      <PageHeader eyebrow="NFL" title="NFL data is not loaded on this server" />
-      <Empty title="No NFL build yet">{reason ?? 'Run `valyou nfl-build` on the server to download nflverse data and fit the NFL models.'}</Empty>
+      <PageHeader eyebrow="NFL" title="NFL data is not loaded on this site yet" />
+      <Empty title="No NFL data yet">Player values appear here once NFL data is loaded.</Empty>
     </div>
   )
 }
@@ -95,7 +96,7 @@ export default function NflOverview() {
   })
   if (meta.isError) return <ErrorState error={meta.error} onRetry={() => meta.refetch()} />
   if (!meta.data) return <Loading rows={8} />
-  if (!meta.data.available) return <NflUnavailable reason={meta.data.reason} />
+  if (!meta.data.available) return <NflUnavailable />
   const d = q.data
   const above = (d?.scatter ?? []).filter((r) => (r.surplus ?? 0) > 0)
   const below = (d?.scatter ?? []).filter((r) => (r.surplus ?? 0) <= 0)

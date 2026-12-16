@@ -38,7 +38,7 @@ export default function MlbPlayers() {
   })
   if (meta.isError) return <ErrorState error={meta.error} onRetry={() => meta.refetch()} />
   if (!meta.data) return <Loading rows={8} />
-  if (!meta.data.available) return <MlbUnavailable reason={meta.data.reason} />
+  if (!meta.data.available) return <MlbUnavailable />
   // Names sort A to Z on the first click, every other column largest first, as on the NBA list.
   const sortBy = (key: string) => {
     if (sort === key) set({ order: order === 'desc' ? 'asc' : 'desc' })

@@ -88,3 +88,8 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
       Compare and Scenario Lab showed white tooltips in dark mode. Each worth bar now draws its
       range, names fit their slot, drivers and chips use real names, tooltips follow the theme, and
       the Scenario Lab histogram marks baseline worth and salary. Regression test: `e2e/flows.spec.ts`.
+- [x] A stale page chunk after a redeploy turned the whole site into a white page, a cold start
+      read "Is the backend running?" or "Request failed (502)", and the NFL/MLB empty pages printed
+      CLI commands. A route error boundary now reloads once and otherwise shows "This page hit a
+      problem" under the header, gateway errors say the site may be waking up, and nginx no longer
+      caches index.html. Regression test: `e2e/flows.spec.ts`.

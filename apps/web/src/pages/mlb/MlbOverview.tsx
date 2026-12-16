@@ -12,11 +12,12 @@ import { AXIS_TICK } from '../../lib/chartStyle'
 import { money, moneyAxis, niceTicks, num } from '../../lib/format'
 import { JOB_LABEL, useMlbMeta, type MlbOverview as Data, type MlbRow } from '../../lib/mlb'
 
-export function MlbUnavailable({ reason }: { reason?: string }) {
+/** Shown while this site has no MLB build. Operators find the build command in the README. */
+export function MlbUnavailable() {
   return (
     <div>
-      <PageHeader eyebrow="MLB" title="MLB data is not loaded on this server" />
-      <Empty title="No MLB build yet">{reason ?? 'Run `valyou mlb-build` on the server to download Retrosheet data and fit the MLB models.'}</Empty>
+      <PageHeader eyebrow="MLB" title="MLB data is not loaded on this site yet" />
+      <Empty title="No MLB data yet">Player values appear here once MLB data is loaded.</Empty>
     </div>
   )
 }
@@ -100,7 +101,7 @@ export default function MlbOverview() {
   })
   if (meta.isError) return <ErrorState error={meta.error} onRetry={() => meta.refetch()} />
   if (!meta.data) return <Loading rows={8} />
-  if (!meta.data.available) return <MlbUnavailable reason={meta.data.reason} />
+  if (!meta.data.available) return <MlbUnavailable />
   const d = q.data
   const bySalary = d?.comparison_basis !== 'market_estimate'
   const payWord = bySalary ? 'salary' : 'typical pay'

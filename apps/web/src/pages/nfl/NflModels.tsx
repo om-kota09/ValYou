@@ -63,7 +63,7 @@ export default function NflModels() {
     queryFn: ({ signal }) => apiGet<ModelsResponse>('/nfl/models', undefined, signal),
     enabled: meta.data?.available === true,
   })
-  if (meta.data && !meta.data.available) return <NflUnavailable reason={meta.data.reason} />
+  if (meta.data && !meta.data.available) return <NflUnavailable />
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   if (!q.data) return <Loading rows={8} />
   const d = q.data

@@ -132,12 +132,11 @@ export function Spinner({ label }: { label?: string }) {
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const msg = error instanceof ApiError ? error.message : error instanceof Error ? error.message : 'Something went wrong.'
-  const unreachable = error instanceof ApiError && error.status === 0
   return (
     <div role="alert" className="flex flex-wrap items-start gap-3 rounded-md border border-neg/30 bg-neg-soft p-3 text-[14px]">
       <AlertTriangle size={18} className="mt-0.5 text-neg" aria-hidden />
       <div className="min-w-0 flex-1">
-        <div className="font-semibold">{unreachable ? 'Cannot reach the ValYou API' : 'Could not load this'}</div>
+        <div className="font-semibold">Could not load this</div>
         <div className="text-muted">{msg}</div>
       </div>
       {onRetry && (

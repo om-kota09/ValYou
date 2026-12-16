@@ -1,5 +1,8 @@
 // Thin typed client over the ValYou Python API. All numbers shown in the UI come from here.
 
+/** What a reader sees when the API does not answer, which is usually a server starting up. */
+export const UNREACHABLE = "Can't reach ValYou right now. It may be waking up; try again in a few seconds."
+
 export class ApiError extends Error {
   status: number
   code?: string
@@ -28,7 +31,7 @@ export async function apiGet<T>(path: string, params?: Params, signal?: AbortSig
     res = await fetch(`/api/v1${path}${qs(params)}`, { signal })
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e
-    throw new ApiError(0, 'The ValYou API is unreachable. Is the backend running?')
+    throw new ApiError(0, UNREACHABLE)
   }
   return handle<T>(res)
 }
@@ -42,7 +45,7 @@ export async function apiPost<T>(path: string, body?: unknown, headers?: Record<
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError(0, 'The ValYou API is unreachable. Is the backend running?')
+    throw new ApiError(0, UNREACHABLE)
   }
   return handle<T>(res)
 }
@@ -66,6 +69,8 @@ async function handle<T>(res: Response): Promise<T> {
     const d = data as { detail?: unknown; code?: string } | null
     let msg = `Request failed (${res.status})`
     if (d?.detail) msg = typeof d.detail === 'string' ? d.detail : JSON.stringify(d.detail)
+    // A gateway error comes from the proxy in front of a sleeping or restarting server, not from ValYou.
+    if (res.status === 502 || res.status === 503 || res.status === 504) msg = UNREACHABLE
     throw new ApiError(res.status, msg, d?.code)
   }
   return data as T

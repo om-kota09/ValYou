@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { ChunkLoaded, RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { Loading } from './components/ui'
 import { leagueOf } from './lib/leagues'
 
@@ -52,33 +53,36 @@ export default function App() {
   }, [loc.pathname])
   return (
     <Layout>
-      <Suspense fallback={<Loading rows={5} />}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/nba" element={<Overview />} />
-          <Route path="/nba/players" element={<Players />} />
-          <Route path="/nba/players/:id" element={<PlayerProfile />} />
-          <Route path="/nba/offseason" element={<Offseason />} />
-          <Route path="/nba/compare" element={<Compare />} />
-          <Route path="/nba/scenario" element={<ScenarioLab />} />
-          <Route path="/nba/models" element={<ModelsData />} />
-          <Route path="/players" element={<LegacyNba to="/nba/players" />} />
-          <Route path="/players/:id" element={<LegacyNba to="/nba/players/:id" />} />
-          <Route path="/offseason" element={<LegacyNba to="/nba/offseason" />} />
-          <Route path="/compare" element={<LegacyNba to="/nba/compare" />} />
-          <Route path="/scenario" element={<LegacyNba to="/nba/scenario" />} />
-          <Route path="/models" element={<LegacyNba to="/nba/models" />} />
-          <Route path="/nfl" element={<NflOverview />} />
-          <Route path="/nfl/players" element={<NflPlayers />} />
-          <Route path="/nfl/players/:id" element={<NflPlayer />} />
-          <Route path="/nfl/models" element={<NflModels />} />
-          <Route path="/mlb" element={<MlbOverview />} />
-          <Route path="/mlb/players" element={<MlbPlayers />} />
-          <Route path="/mlb/players/:id" element={<MlbPlayer />} />
-          <Route path="/mlb/models" element={<MlbModels />} />
-          <Route path="*" element={<div className="card p-6">Page not found.</div>} />
-        </Routes>
-      </Suspense>
+      <RouteErrorBoundary key={loc.pathname} pathname={loc.pathname}>
+        <Suspense fallback={<Loading rows={5} />}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/nba" element={<Overview />} />
+            <Route path="/nba/players" element={<Players />} />
+            <Route path="/nba/players/:id" element={<PlayerProfile />} />
+            <Route path="/nba/offseason" element={<Offseason />} />
+            <Route path="/nba/compare" element={<Compare />} />
+            <Route path="/nba/scenario" element={<ScenarioLab />} />
+            <Route path="/nba/models" element={<ModelsData />} />
+            <Route path="/players" element={<LegacyNba to="/nba/players" />} />
+            <Route path="/players/:id" element={<LegacyNba to="/nba/players/:id" />} />
+            <Route path="/offseason" element={<LegacyNba to="/nba/offseason" />} />
+            <Route path="/compare" element={<LegacyNba to="/nba/compare" />} />
+            <Route path="/scenario" element={<LegacyNba to="/nba/scenario" />} />
+            <Route path="/models" element={<LegacyNba to="/nba/models" />} />
+            <Route path="/nfl" element={<NflOverview />} />
+            <Route path="/nfl/players" element={<NflPlayers />} />
+            <Route path="/nfl/players/:id" element={<NflPlayer />} />
+            <Route path="/nfl/models" element={<NflModels />} />
+            <Route path="/mlb" element={<MlbOverview />} />
+            <Route path="/mlb/players" element={<MlbPlayers />} />
+            <Route path="/mlb/players/:id" element={<MlbPlayer />} />
+            <Route path="/mlb/models" element={<MlbModels />} />
+            <Route path="*" element={<div className="card p-6">Page not found.</div>} />
+          </Routes>
+          <ChunkLoaded />
+        </Suspense>
+      </RouteErrorBoundary>
     </Layout>
   )
 }
