@@ -13,7 +13,7 @@ async function sidewaysOverflow(page: Page): Promise<number> {
 }
 
 test.beforeEach(() => {
-  if (test.info().titlePath.includes('chart axes')) return
+  if (test.info().titlePath.includes('chart axes') || test.info().titlePath.includes('theme and motion')) return
   test.skip(test.info().project.name !== 'desktop', 'the viewport is set here; one project is enough')
 })
 
@@ -188,5 +188,82 @@ test.describe('chart axes', () => {
       return c.bottom - el.getBoundingClientRect().bottom
     })
     expect(gap).toBeLessThan(80)
+  })
+})
+
+// Native controls (date pickers, checkboxes, scrollbars) follow the manual theme toggle, the page
+// never flashes light before turning dark, and every entrance animation is done within 300 ms.
+// The Playwright config does not emulate reduced motion, so these are the full-motion timings.
+test.describe('theme and motion', () => {
+  const seconds = (v: string) => Math.max(...v.split(',').map((x) => parseFloat(x) * (x.trim().endsWith('ms') ? 0.001 : 1)))
+  async function motionOf(page: Page, selector: string) {
+    const s = await page.locator(selector).first().evaluate((el) => {
+      const cs = getComputedStyle(el)
+      return { delay: cs.animationDelay, duration: cs.animationDuration }
+    })
+    return { delay: seconds(s.delay), duration: seconds(s.duration) }
+  }
+
+  test('page headers and range bars finish animating within 300 ms', async ({ page, request }) => {
+    await page.goto('/nba')
+    await expect(page.locator('main h1').first()).toBeVisible()
+    await expect(page.locator('main .enter-3').first()).toBeAttached()
+    for (const selector of ['main h1', 'main .enter-3']) {
+      const m = await motionOf(page, selector)
+      expect(m.duration, selector).toBeGreaterThan(0)
+      expect(m.delay + m.duration, selector).toBeLessThanOrEqual(0.3)
+    }
+    const id = (await (await request.get('/api/v1/players?page_size=1')).json()).items[0].player_id
+    await page.goto(`/nba/players/${id}`)
+    await expect(page.locator('main .grow-x').first()).toBeAttached()
+    const bar = await motionOf(page, 'main .grow-x')
+    expect(bar.duration).toBeGreaterThan(0)
+    expect(bar.delay + bar.duration).toBeLessThanOrEqual(0.3)
+  })
+
+  test('the theme toggle sets color-scheme and the browser theme colour', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.goto('/nba')
+    await expect(page.locator('main h1').first()).toBeVisible()
+    const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)
+    const themeColor = page.locator('meta[name="theme-color"]')
+    expect(await scheme()).toBe('light')
+    await page.getByRole('button', { name: /Switch to dark/ }).click()
+    await expect.poll(scheme).toBe('dark')
+    await expect(themeColor).toHaveAttribute('content', '#0f1012')
+    await page.getByRole('button', { name: /Switch to light/ }).click()
+    await expect.poll(scheme).toBe('light')
+    await expect(themeColor).toHaveAttribute('content', '#f6f5f1')
+  })
+
+  test('faint text in the light theme reads at 4.5:1 on the inset surface', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.goto('/nba')
+    await expect(page.locator('main h1').first()).toBeVisible()
+    const ratio = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement)
+      const lum = (hex: string) => {
+        const h = hex.trim().replace('#', '')
+        const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const a = lum(root.getPropertyValue('--faint'))
+      const b = lum(root.getPropertyValue('--surface-2'))
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+    })
+    expect(ratio).toBeGreaterThanOrEqual(4.5)
+  })
+
+  test('a saved dark theme is applied before the page first paints', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('valyou-theme', 'dark')
+      document.addEventListener('DOMContentLoaded', () => {
+        ;(window as unknown as { darkAtReady: boolean }).darkAtReady = document.documentElement.classList.contains('dark')
+      })
+    })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.goto('/nba')
+    await expect(page.locator('main h1').first()).toBeVisible()
+    expect(await page.evaluate(() => (window as unknown as { darkAtReady: boolean }).darkAtReady)).toBe(true)
   })
 })

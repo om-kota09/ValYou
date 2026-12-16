@@ -10,6 +10,7 @@
    stays distinct for colour-blind readers). Gains and losses are green and crimson and always carry a
    sign or an arrow, so colour is never the only cue. */
 :root {
+  color-scheme: light;
   --bg: #f6f5f1;
   --surface: #ffffff;
   --surface-2: #f1efea;
@@ -17,7 +18,7 @@
   --border-strong: #cfcbc1;
   --text: #16181d;
   --muted: #5f636b;
-  --faint: #6b6e75;
+  --faint: #686b72;
   --accent: #2348c4;
   --accent-strong: #3b63e6;
   --accent-soft: #e5ebfc;
@@ -39,6 +40,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --bg: #0f1012;
   --surface: #17181b;
   --surface-2: #1d1f23;
@@ -313,7 +315,7 @@ table,
   }
 }
 
-/* The page header enters once when a page opens. */
+/* The page header enters once when a page opens. Every entrance is done within 300 ms. */
 @keyframes rise {
   from {
     opacity: 0;
@@ -321,13 +323,13 @@ table,
   }
 }
 .enter {
-  animation: rise 420ms var(--ease-out) both;
+  animation: rise 220ms var(--ease-out) both;
 }
 .enter-2 {
-  animation: rise 420ms var(--ease-out) 60ms both;
+  animation: rise 220ms var(--ease-out) 40ms both;
 }
 .enter-3 {
-  animation: rise 420ms var(--ease-out) 120ms both;
+  animation: rise 220ms var(--ease-out) 70ms both;
 }
 
 /* Grows a bar from zero width the first time it renders (value range bars). */
@@ -338,5 +340,5 @@ table,
 }
 .grow-x {
   transform-origin: left center;
-  animation: grow-x 600ms var(--ease-out) both;
+  animation: grow-x 280ms var(--ease-out) both;
 }

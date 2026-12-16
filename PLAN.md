@@ -106,3 +106,7 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
       "data 42f9..." hash. Every footer now links to the source, the API docs (now served at
       /api/v1/docs, admin routes hidden) and "How it works", the credit names link to their
       sources, and the hash moved to hover text. Regression tests: `backend/tests/test_api.py`, `e2e/flows.spec.ts`.
+- [x] In dark mode the date picker and checkboxes stayed light, a saved dark theme flashed light on
+      load, and headers and range bars were still moving half a second in. Native controls now follow
+      the theme toggle, an inline script applies the theme before first paint, the browser bar colour
+      tracks it, and every entrance finishes within 300 ms. Regression tests: `e2e/layout.spec.ts`, `e2e/a11y.spec.ts`.

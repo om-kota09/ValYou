@@ -56,6 +56,16 @@ test('no serious accessibility violations in the dark theme', async ({ page }) =
   }
 })
 
+test('no serious accessibility violations on a player profile in the dark theme', async ({ page, request }) => {
+  const r = await request.get('/api/v1/players?page_size=1')
+  const id = (await r.json()).items[0].player_id
+  await page.addInitScript(() => localStorage.setItem('valyou-theme', 'dark'))
+  await page.goto(`/nba/players/${id}`)
+  await expect(page.getByText(/Worth this season/i).first()).toBeVisible()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  expect(await seriousViolations(page)).toEqual([])
+})
+
 test('no serious accessibility violations on an NFL player profile', async ({ page, request }) => {
   const meta = await (await request.get('/api/v1/nfl/meta')).json()
   test.skip(!meta.available, 'no NFL build on this server')

@@ -42,6 +42,7 @@ function useTheme(): [string, () => void] {
   })
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0f1012' : '#f6f5f1')
     try {
       localStorage.setItem('valyou-theme', theme)
     } catch {
