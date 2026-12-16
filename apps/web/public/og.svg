@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- Link-preview card. Exported once to og.png (1200x630); re-export after editing. -->
+  <rect width="1200" height="630" fill="#f6f5f1"/>
+  <g font-family="'Geist Variable', Geist, system-ui, 'Segoe UI', sans-serif" fill="#16181d">
+    <g transform="translate(80 80)">
+      <rect width="56" height="56" rx="14" fill="#2348c4"/>
+      <path d="M14 37.6l9.1-10.2 7.4 6.8L42 19.2" fill="none" stroke="#f6f5f1" stroke-width="4.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="76" y="40" font-size="38" font-weight="650" letter-spacing="-0.5">ValYou</text>
+    </g>
+    <text x="80" y="246" font-size="64" font-weight="650" letter-spacing="-1.6">What players are worth,</text>
+    <text x="80" y="322" font-size="64" font-weight="650" letter-spacing="-1.6">next to what they are paid.</text>
+    <text x="80" y="380" font-size="28" fill="#5f636b">NBA, NFL and MLB, with a likely range on every number.</text>
+  </g>
+  <g font-family="'Geist Mono Variable', 'Geist Mono', ui-monospace, Consolas, monospace" font-size="22">
+    <line x1="80" y1="498" x2="1120" y2="498" stroke="#cfcbc1" stroke-width="2"/>
+    <rect x="420" y="474" width="460" height="48" rx="6" fill="#e5ebfc" stroke="#3b63e6" stroke-width="2"/>
+    <line x1="640" y1="466" x2="640" y2="530" stroke="#2348c4" stroke-width="4"/>
+    <rect x="512" y="486" width="24" height="24" fill="#a85a06" transform="rotate(45 524 498)"/>
+    <text x="420" y="562" fill="#2348c4">likely value range</text>
+    <text x="524" y="456" fill="#a85a06" text-anchor="middle">paid</text>
+  </g>
+</svg>

@@ -349,3 +349,16 @@ test('every page footer links to the source code, the API docs and the method', 
     if (path === '/nba') await expect(footer.locator('a[href="/nba/models"]')).toBeVisible()
   }
 })
+
+test('a shared link unfurls into a card with an image, and robots.txt is a real file', async ({ page, request }) => {
+  await page.goto('/')
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /^https:\/\/.+\/og\.png$/)
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image')
+  expect(await page.content()).not.toContain('%SITE_URL%')
+  const og = await request.get('/og.png')
+  expect(og.status()).toBe(200)
+  expect(og.headers()['content-type']).toContain('image/png')
+  const robots = await request.get('/robots.txt')
+  expect(robots.status()).toBe(200)
+  expect(robots.headers()['content-type']).not.toContain('html')
+})

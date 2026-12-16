@@ -1,8 +1,16 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 
 const apiTarget = process.env.VALYOU_API_URL ?? 'http://127.0.0.1:8000'
+
+// Link previews (Open Graph, Twitter) need absolute URLs, so index.html writes %SITE_URL% and this
+// fills it in, in dev and in builds. Set VITE_SITE_URL to point previews at another host.
+const siteUrl = (process.env.VITE_SITE_URL || 'https://valyou-1027048341798.us-central1.run.app').replace(/\/+$/, '')
+const siteUrlPlugin: Plugin = {
+  name: 'site-url',
+  transformIndexHtml: (html) => html.replaceAll('%SITE_URL%', siteUrl),
+}
 
 // Vendor chunks keep every file under 300 kB. Chart libraries are only reached from the
 // lazy-loaded pages, so they are still fetched on demand.
@@ -21,7 +29,7 @@ const vendorGroups = [
 ]
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), siteUrlPlugin],
   server: { port: 5173, proxy: { '/api': apiTarget } },
   preview: { port: 4173, proxy: { '/api': apiTarget } },
   build: {

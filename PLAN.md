@@ -110,3 +110,6 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
       load, and headers and range bars were still moving half a second in. Native controls now follow
       the theme toggle, an inline script applies the theme before first paint, the browser bar colour
       tracks it, and every entrance finishes within 300 ms. Regression tests: `e2e/layout.spec.ts`, `e2e/a11y.spec.ts`.
+- [x] A shared link unfurled as a bare title and iOS bookmarks showed a screenshot. The page now has
+      Open Graph and Twitter card tags with absolute URLs filled in at build time, a 1200x630 preview
+      image exported from `public/og.svg`, a touch icon and a plain robots.txt. Regression test: `e2e/flows.spec.ts`.
