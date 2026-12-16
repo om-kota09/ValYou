@@ -14,6 +14,14 @@ export interface MlbMeta {
   seasons?: { season: number; players: number; payroll: number | null; salary_known: boolean }[]
 }
 
+/** One page of /mlb/players. salary_known is false in seasons without salaries, where the verdict sort uses the gap to typical pay. */
+export interface MlbPlayersResponse {
+  season: number
+  salary_known: boolean
+  total: number
+  items: MlbRow[]
+}
+
 export interface MlbRow {
   id: string
   name: string

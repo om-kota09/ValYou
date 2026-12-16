@@ -51,9 +51,14 @@ export default function NflPlayers() {
   if (meta.isError) return <ErrorState error={meta.error} onRetry={() => meta.refetch()} />
   if (!meta.data) return <Loading rows={8} />
   if (!meta.data.available) return <NflUnavailable reason={meta.data.reason} />
+  // Names sort A to Z on the first click, every other column largest first, as on the NBA list.
+  const sortBy = (key: string) => {
+    if (sort === key) set({ order: order === 'desc' ? 'asc' : 'desc' })
+    else set({ sort: key, order: key === 'name' ? 'asc' : 'desc' })
+  }
   const head = (key: string, label: string, right = true) => (
     <th scope="col" className={clsx(right && 'r')} aria-sort={sort === key ? (order === 'asc' ? 'ascending' : 'descending') : undefined}>
-      <button className="inline-flex items-center gap-1 uppercase hover:text-text" onClick={() => set({ sort: key, order: sort === key && order === 'desc' ? 'asc' : 'desc' })}>
+      <button className="inline-flex items-center gap-1 uppercase hover:text-text" onClick={() => sortBy(key)}>
         {label}
         {sort === key && (order === 'asc' ? <ArrowUp size={12} aria-hidden /> : <ArrowDown size={12} aria-hidden />)}
       </button>

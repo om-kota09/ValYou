@@ -7,7 +7,7 @@ import { PlayerSearch } from '../../components/PlayerSearch'
 import { Card, Empty, ErrorState, HowToRead, InfoTip, Kpi, Loading, Notice, PageHeader, Verdict } from '../../components/ui'
 import { RANGE_TIP, TYPICAL, TYPICAL_TIP, WORTH, WORTH_TIP, likely, verdict } from '../../lib/words'
 import { apiGet } from '../../lib/api'
-import { profileHref } from '../../lib/leagues'
+import { playersHref, profileHref } from '../../lib/leagues'
 import { AXIS_TICK } from '../../lib/chartStyle'
 import { money, moneyAxis, niceTicks, num } from '../../lib/format'
 import { JOB_LABEL, useMlbMeta, type MlbOverview as Data, type MlbRow } from '../../lib/mlb'
@@ -73,6 +73,16 @@ function GapTable({ rows, bySalary, season }: { rows: MlbRow[]; bySalary: boolea
         </tbody>
       </table>
     </div>
+  )
+}
+
+function RankingLink({ to }: { to: string }) {
+  return (
+    <p className="mt-3 text-[13px]">
+      <Link className="link" to={to}>
+        See the full ranking <span aria-hidden="true">→</span>
+      </Link>
+    </p>
   )
 }
 
@@ -277,9 +287,11 @@ export default function MlbOverview() {
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <Card title={bySalary ? 'Most underpaid' : 'Worth most above typical pay'} subtitle={bySalary ? 'Worth far more than his salary. Young players before free agency often top this list, because their pay is held down by the rules.' : 'Worth far more than players like him usually earn.'}>
               <GapTable rows={d.favorable} bySalary={bySalary} season={season} />
+              <RankingLink to={playersHref('mlb', { season, sort: 'surplus', order: 'desc' })} />
             </Card>
             <Card title={bySalary ? 'Most overpaid' : 'Worth most below typical pay'} subtitle="Paid more than his play was worth. Injured stars and big long-term deals often land here; it doesn't make him a bad player.">
               <GapTable rows={d.unfavorable} bySalary={bySalary} season={season} />
+              <RankingLink to={playersHref('mlb', { season, sort: 'surplus', order: 'asc' })} />
             </Card>
           </div>
         </div>

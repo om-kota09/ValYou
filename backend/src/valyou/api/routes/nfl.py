@@ -56,6 +56,7 @@ def _season_frame(build_id: int, season: int, _url: str) -> pd.DataFrame:
     df["surplus"] = np.where(df.in_pool & df.cap_number.notna(), df.value - df.cap_number, np.nan)
     df["snap_share"] = df[["offense_share", "defense_share"]].max(axis=1)
     df["group"] = position_group(df.position)
+    df["name_key"] = df.name.map(name_key)  # folded once here so the list filter costs nothing per request
     return df
 
 
@@ -182,18 +183,20 @@ def players(
     if position:
         df = df[df.group == position]
     if q:
-        df = df[df.name.str.contains(q, case=False, regex=False)]
+        df = df[df.name_key.str.contains(name_key(q), regex=False)]
     if valued_only:
         df = df[df.in_pool]
     if sort not in SORTS:
         sort = "value"
-    key = "value" if sort == "value" else sort
+    key = sort
     if sort == "value":  # players without a performance value sort by their market estimate
         df = df.assign(_k=df.value.fillna(df.market_estimate))
         key = "_k"
     df = df.sort_values(key, ascending=order == "asc", na_position="last")
     total = len(df)
-    page_df = df.iloc[(page - 1) * page_size : page * page_size].drop(columns=["_k"], errors="ignore")
+    page_df = df.iloc[(page - 1) * page_size : page * page_size].drop(
+        columns=["_k", "name_key"], errors="ignore"
+    )
     return ok({"season": season, "total": total, "items": records(page_df)})
 
 

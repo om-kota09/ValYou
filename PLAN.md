@@ -78,3 +78,8 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
 - [x] Overview player links opened the player's latest season, so the verdict could disagree with
       the row clicked. They now keep the overview's season (and NBA snapshot date), and the NBA and
       NFL top tables link to the full ranking. Regression test: `e2e/flows.spec.ts`.
+- [x] The NFL and MLB name filters missed "aj brown" and "Acuña", and on MLB seasons without
+      salaries the Verdict sort did nothing and Salary was a column of dashes. Names are now folded
+      as in the NBA search, the verdict sort uses the gap to typical pay, the empty Salary column is
+      hidden, Player sorts A to Z on the first click, and the MLB overview links to the full
+      ranking. Regression tests: `tests/test_nfl.py`, `tests/test_mlb.py`, `e2e/flows.spec.ts`.

@@ -219,3 +219,30 @@ def test_nfl_overview_players_and_profile(client, nfl_seeded):
         "Test Guard",
         "Test Passer",
     )
+
+
+def test_nfl_name_filter_folds_accents_periods_and_hyphens(client, nfl_seeded):
+    from valyou.api.routes import nfl as routes
+    from valyou.db import models as m
+    from valyou.db.session import session_scope
+
+    with session_scope() as s:
+        s.add(m.NflPlayer(gsis_id="00-T3", name="A.J. Tester", position="WR"))
+        s.flush()
+        s.add(
+            m.NflPlayerSeason(
+                gsis_id="00-T3", season=2025, team="AAA", position="WR", games=5, plays=40, stats={}
+            )
+        )
+        s.commit()
+    routes._season_frame.cache_clear()
+
+    def names(q):
+        body = client.get(f"{API}/players", params={"season": 2025, "q": q}).json()
+        assert all("name_key" not in r for r in body["items"])
+        return [r["name"] for r in body["items"]]
+
+    assert names("tést-pässer") == ["Test Passer"]
+    assert names("aj tester") == ["A.J. Tester"]
+    assert names("A.J.") == ["A.J. Tester"]
+    routes._season_frame.cache_clear()

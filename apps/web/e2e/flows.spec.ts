@@ -134,3 +134,48 @@ test('the MLB pages load, with or without MLB data', async ({ page, request }) =
   await page.goto('/mlb/models')
   await expect(page.getByText(/copyrighted by Retrosheet/)).toBeVisible()
 })
+
+// The demo server has no NFL or MLB build, so these list checks answer meta and players from
+// fixtures: they pin the page's behaviour, and the API side is pinned by pytest.
+const MLB_ROW = { team: 'AAA', label: '1B', position: '1B', role: null, games: 150, pa: 600, bf: 0, salary: null, in_pool: true, runs_per_pa: 0.02, rar: 10, value_lo: 4e6, value_hi: 8e6, surplus: null, market_lo: 1e6, market_hi: 2e6 }
+const NFL_ROW = { team: 'AAA', position: 'QB', games: 17, plays: 600, offense_share: 1, defense_share: null, snap_share: 1, cap_number: 30e6, in_pool: true, epa_per_play: 0.1, shrunk_epa_per_play: 0.1, par: 100, value_lo: 30e6, value_hi: 50e6, market_lo: 25e6, market_hi: 45e6 }
+
+async function mockLeagueList(page: import('@playwright/test').Page, league: 'mlb' | 'nfl') {
+  const season = 2025
+  const meta =
+    league === 'mlb'
+      ? { available: true, latest_season: season, last_salary_season: 2024, default_season: season, seasons: [{ season: 2024, players: 2, payroll: null, salary_known: true }, { season, players: 2, payroll: null, salary_known: false }] }
+      : { available: true, latest_season: season, latest_week: 18, default_season: season, seasons: [{ season, players: 2, salary_cap: 279.2e6, scheduled_games: 17, in_progress: false }] }
+  const items =
+    league === 'mlb'
+      ? [{ ...MLB_ROW, id: 'testa001', name: 'Test Plus', value: 6e6, market_estimate: 1e6 }, { ...MLB_ROW, id: 'testb001', name: 'Test Minus', value: 20e6, market_estimate: 23e6 }]
+      : [{ ...NFL_ROW, id: '00-T1', name: 'Test Passer', value: 41e6, surplus: 11e6, market_estimate: 35e6 }]
+  await page.route(`**/api/v1/${league}/meta`, (route) => route.fulfill({ json: meta }))
+  await page.route(
+    (url) => url.pathname === `/api/v1/${league}/players`,
+    (route) => route.fulfill({ json: { season, ...(league === 'mlb' ? { salary_known: false } : {}), total: items.length, items } }),
+  )
+}
+
+for (const league of ['mlb', 'nfl'] as const) {
+  test(`the ${league.toUpperCase()} list sorts names A to Z on the first click`, async ({ page }) => {
+    await mockLeagueList(page, league)
+    await page.goto(`/${league}/players`)
+    await expect(page.locator('table.data tbody tr').first()).toBeVisible()
+    await page.getByRole('columnheader', { name: 'Player' }).getByRole('button').click()
+    await expect(page).toHaveURL(/sort=name/)
+    await expect(page).toHaveURL(/order=asc/)
+    await page.getByRole('columnheader', { name: 'Verdict' }).getByRole('button').click()
+    await expect(page).toHaveURL(/sort=surplus/)
+    await expect(page).toHaveURL(/order=desc/)
+  })
+}
+
+test('the MLB list has no Salary column in a season without salaries', async ({ page }) => {
+  await mockLeagueList(page, 'mlb')
+  await page.goto('/mlb/players')
+  await expect(page.locator('table.data tbody tr').first()).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'Verdict' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'Salary' })).toHaveCount(0)
+  await expect(page.locator('table.data tbody tr').first().locator('td')).toHaveCount(8)
+})

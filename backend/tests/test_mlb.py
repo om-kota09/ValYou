@@ -240,3 +240,64 @@ def test_mlb_overview_players_and_profile(client, mlb_seeded):
     assert client.get(f"{API}/players/nope").status_code == 404
     assert client.get(f"{API}/overview", params={"season": 1999}).status_code == 404
     assert client.get(f"{API}/search", params={"q": "Test"}).json()
+
+
+def test_mlb_name_filter_folds_accents(client, mlb_seeded):
+    rows = client.get(f"{API}/players", params={"season": 2024, "q": "tést twöway"}).json()["items"]
+    assert [r["name"] for r in rows] == ["Test Twoway"]
+    assert "name_key" not in rows[0]
+
+
+def test_mlb_verdict_sort_uses_the_market_gap_without_salaries(client, mlb_seeded):
+    from valyou.api.routes import mlb as routes
+    from valyou.db import models as m
+    from valyou.db.session import session_scope
+
+    with session_scope() as s:
+        s.add_all(
+            [
+                m.MlbPlayer(retro_id="testc001", name="Test Plus", position="1B"),
+                m.MlbPlayer(retro_id="testd001", name="Test Minus", position="1B"),
+            ]
+        )
+        s.flush()
+        s.add_all(
+            [
+                m.MlbPlayerSeason(retro_id="testc001", season=2025, team="AAA", teams=["AAA"], position="1B",
+                                  games=150, pa=600, stats={}),
+                m.MlbPlayerSeason(retro_id="testd001", season=2025, team="AAA", teams=["AAA"], position="1B",
+                                  games=150, pa=600, stats={}),
+            ]
+        )  # fmt: skip
+        b = m.MlbBuild(
+            data_version="test2", latest_season=2025, last_salary_season=2024, sources=[], metrics={}
+        )
+        s.add(b)
+        s.flush()
+        # Plus: worth 6M against a typical 1M (+5M). Minus: worth 20M against a typical 23M (-3M).
+        s.add_all(
+            [
+                m.MlbValuation(build_id=b.id, retro_id="testc001", season=2025, valued_as="1B", opportunities=600,
+                               rar=10, value=6e6, value_lo=4e6, value_hi=8e6),
+                m.MlbValuation(build_id=b.id, retro_id="testd001", season=2025, valued_as="1B", opportunities=600,
+                               rar=30, value=20e6, value_lo=16e6, value_hi=24e6),
+                m.MlbMarket(build_id=b.id, retro_id="testc001", season=2025, market_group="1B",
+                            market_estimate=1e6, market_lo=0.7e6, market_hi=1.5e6),
+                m.MlbMarket(build_id=b.id, retro_id="testd001", season=2025, market_group="1B",
+                            market_estimate=23e6, market_lo=18e6, market_hi=28e6),
+            ]
+        )  # fmt: skip
+        s.commit()
+    routes._season_frame.cache_clear()
+
+    def order(direction):
+        body = client.get(
+            f"{API}/players", params={"season": 2025, "sort": "surplus", "order": direction}
+        ).json()
+        assert body["salary_known"] is False
+        return [r["name"] for r in body["items"]]
+
+    assert order("desc") == ["Test Plus", "Test Minus"]
+    assert order("asc") == ["Test Minus", "Test Plus"]
+    body = client.get(f"{API}/players", params={"season": 2024}).json()
+    assert body["salary_known"] is True

@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Card, Empty, ErrorState, Loading, PageHeader, Verdict } from '../../components/ui'
 import { apiGet } from '../../lib/api'
 import { money, num } from '../../lib/format'
-import { MLB_GROUPS, useMlbMeta, type MlbRow } from '../../lib/mlb'
+import { MLB_GROUPS, useMlbMeta, type MlbPlayersResponse } from '../../lib/mlb'
 import { MlbUnavailable } from './MlbOverview'
 
 const PAGE = 50
@@ -32,22 +32,29 @@ export default function MlbPlayers() {
   }
   const q = useQuery({
     queryKey: ['mlb-players', season, position, name, sort, order, page],
-    queryFn: ({ signal }) => apiGet<{ total: number; items: MlbRow[] }>('/mlb/players', { season, position: position || null, q: name || null, sort, order, page, page_size: PAGE }, signal),
+    queryFn: ({ signal }) => apiGet<MlbPlayersResponse>('/mlb/players', { season, position: position || null, q: name || null, sort, order, page, page_size: PAGE }, signal),
     enabled: !!meta.data?.available && season > 0,
     placeholderData: keepPreviousData,
   })
   if (meta.isError) return <ErrorState error={meta.error} onRetry={() => meta.refetch()} />
   if (!meta.data) return <Loading rows={8} />
   if (!meta.data.available) return <MlbUnavailable reason={meta.data.reason} />
+  // Names sort A to Z on the first click, every other column largest first, as on the NBA list.
+  const sortBy = (key: string) => {
+    if (sort === key) set({ order: order === 'desc' ? 'asc' : 'desc' })
+    else set({ sort: key, order: key === 'name' ? 'asc' : 'desc' })
+  }
   const head = (key: string, label: string, right = true) => (
     <th scope="col" className={clsx(right && 'r')} aria-sort={sort === key ? (order === 'asc' ? 'ascending' : 'descending') : undefined}>
-      <button className="inline-flex items-center gap-1 uppercase hover:text-text" onClick={() => set({ sort: key, order: sort === key && order === 'desc' ? 'asc' : 'desc' })}>
+      <button className="inline-flex items-center gap-1 uppercase hover:text-text" onClick={() => sortBy(key)}>
         {label}
         {sort === key && (order === 'asc' ? <ArrowUp size={12} aria-hidden /> : <ArrowDown size={12} aria-hidden />)}
       </button>
     </th>
   )
   const total = q.data?.total ?? 0
+  // Seasons without salaries have nothing to show in a Salary column; the verdict compares with typical pay.
+  const showSalary = q.data?.salary_known !== false
   const pages = Math.max(1, Math.ceil(total / PAGE))
   return (
     <div>
@@ -100,7 +107,7 @@ export default function MlbPlayers() {
                   {head('games', 'Games')}
                   {head('pa', 'PA')}
                   {head('bf', 'BF')}
-                  {head('salary', 'Salary')}
+                  {showSalary && head('salary', 'Salary')}
                   {head('value', 'Worth')}
                   {head('market_estimate', 'Typical pay')}
                   {head('surplus', 'Verdict')}
@@ -121,7 +128,7 @@ export default function MlbPlayers() {
                     <td className="r figure">{r.games}</td>
                     <td className="r figure">{r.pa ? num(r.pa, 0) : '—'}</td>
                     <td className="r figure">{r.bf ? num(r.bf, 0) : '—'}</td>
-                    <td className="r figure">{money(r.salary)}</td>
+                    {showSalary && <td className="r figure">{money(r.salary)}</td>}
                     <td className="r figure">
                       {r.value === null ? (
                         <span className="text-faint" title="Too few plate appearances or batters faced to value">
