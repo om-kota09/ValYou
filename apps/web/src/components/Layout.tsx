@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { date } from '../lib/format'
 import { useMeta } from '../lib/meta'
-import { LEAGUES, leagueOf, type LeagueKey } from '../lib/leagues'
+import { LEAGUES, leagueOf, profileHref, type LeagueKey } from '../lib/leagues'
 import { useMlbMeta } from '../lib/mlb'
 import { useNflMeta } from '../lib/nfl'
 import { PlayerSearch } from './PlayerSearch'
@@ -103,9 +103,9 @@ export function Layout({ children }: { children: ReactNode }) {
   )
   const search = (compact: boolean) =>
     league === 'nfl' || league === 'mlb' ? (
-      <PlayerSearch key={league} league={league} onSelect={(h) => nav(`/${league}/players/${h.id}`)} placeholder={`Find an ${league.toUpperCase()} player`} compact={compact} />
+      <PlayerSearch key={league} league={league} onSelect={(h) => nav(profileHref(league, h.id))} placeholder={`Find an ${league.toUpperCase()} player`} compact={compact} />
     ) : league === 'nba' ? (
-      <PlayerSearch key="nba" onSelect={(h) => nav(`/nba/players/${h.id}`)} placeholder="Find an NBA player" compact={compact} />
+      <PlayerSearch key="nba" onSelect={(h) => nav(profileHref('nba', h.id, { season: h.last_season }))} placeholder="Find an NBA player" compact={compact} />
     ) : null
   const themeButton = (
     <button onClick={toggle} className="btn h-9 w-9 border-transparent px-0 hover:border-border" aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>

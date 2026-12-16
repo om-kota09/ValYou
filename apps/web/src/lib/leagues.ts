@@ -51,3 +51,23 @@ export const LEAGUES: League[] = [
 export function leagueOf(pathname: string): League | null {
   return LEAGUES.find((l) => pathname === l.base || pathname.startsWith(`${l.base}/`)) ?? null
 }
+
+/**
+ * The link to a player's page, opened on a given season (and, on the NBA, a snapshot date).
+ * Empty values are left out, so a link without a season opens the player's latest one.
+ */
+export function profileHref(league: LeagueKey, id: number | string, opts: { season?: string | number | null; asOf?: string | null } = {}): string {
+  const q = new URLSearchParams()
+  if (opts.season !== undefined && opts.season !== null && opts.season !== '' && opts.season !== 0) q.set('season', String(opts.season))
+  if (opts.asOf) q.set('as_of', opts.asOf)
+  const qs = q.toString()
+  return `/${league}/players/${id}${qs ? `?${qs}` : ''}`
+}
+
+/** The league's players list, with the given filters and sort. Empty values are left out. */
+export function playersHref(league: LeagueKey, params: Record<string, string | number | null | undefined>): string {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v))
+  const qs = q.toString()
+  return `/${league}/players${qs ? `?${qs}` : ''}`
+}

@@ -9,6 +9,7 @@ import { ChartTip } from '../components/charts'
 import { AXIS_TICK } from '../lib/chartStyle'
 import { Card, Delta, Empty, ErrorState, HowToRead, InfoTip, Kpi, Loading, Notice, PageHeader, Verdict } from '../components/ui'
 import { apiGet } from '../lib/api'
+import { playersHref, profileHref } from '../lib/leagues'
 import { date, money, moneyAxis, niceTicks } from '../lib/format'
 import { FLAG_TIP, RANGE_TIP, TYPICAL, TYPICAL_TIP, WORTH, WORTH_TIP, likely, verdict } from '../lib/words'
 
@@ -47,7 +48,7 @@ interface OverviewData {
   note: string
 }
 
-function ContractTable({ rows, caption, basis }: { rows: Row[]; caption: string; basis: 'salary' | 'market_estimate' }) {
+function ContractTable({ rows, caption, basis, season, asOf }: { rows: Row[]; caption: string; basis: 'salary' | 'market_estimate'; season: string; asOf: string | null }) {
   const bySalary = basis === 'salary'
   return (
     <div className="table-wrap" tabIndex={0}>
@@ -78,7 +79,7 @@ function ContractTable({ rows, caption, basis }: { rows: Row[]; caption: string;
             <tr key={r.player_id}>
               <td className="r font-mono text-[12px] text-faint">{i + 1}</td>
               <td className="min-w-[9rem] whitespace-normal [overflow-wrap:anywhere]">
-                <Link className="link font-medium" to={`/nba/players/${r.player_id}`}>
+                <Link className="link font-medium" to={profileHref('nba', r.player_id, { season, asOf })}>
                   {r.name}
                 </Link>
                 <div className="text-[12px] text-muted">{r.team}</div>
@@ -106,6 +107,16 @@ function ContractTable({ rows, caption, basis }: { rows: Row[]; caption: string;
         </tbody>
       </table>
     </div>
+  )
+}
+
+function RankingLink({ to }: { to: string }) {
+  return (
+    <p className="mt-3 text-[13px]">
+      <Link className="link" to={to}>
+        See the full ranking <span aria-hidden="true">→</span>
+      </Link>
+    </p>
   )
 }
 
@@ -140,7 +151,7 @@ export default function Overview() {
   const axis = niceTicks(d ? Math.max(...d.scatter.map((r) => Math.max((bySalary ? r.salary : r.market_estimate) ?? 0, r.value)), 1) : 1)
   const open = (p: unknown) => {
     const r = (p as { payload?: Row }).payload ?? (p as Row)
-    if (r?.player_id) nav(`/nba/players/${r.player_id}`)
+    if (r?.player_id) nav(profileHref('nba', r.player_id, { season, asOf }))
   }
   const compared = d ? d.scatter.filter((r) => (bySalary ? r.salary : r.market_estimate) !== null) : []
   const gap = (r: Row) => (bySalary ? r.surplus : r.value_vs_market) ?? 0
@@ -148,6 +159,8 @@ export default function Overview() {
   const below = compared.filter((r) => gap(r) <= 0)
   const best = d?.favorable[0]
   const worst = d?.unfavorable[0]
+  // The full players list, sorted the same way as the top tables above it.
+  const ranking = (order: 'asc' | 'desc') => playersHref('nba', { season, as_of: asOf, min_games: minGames, sort: bySalary ? 'surplus' : 'value_vs_market', order })
   return (
     <div>
       <PageHeader
@@ -196,7 +209,7 @@ export default function Overview() {
             </Kpi>
             <Kpi label={bySalary ? 'Most underpaid' : 'Furthest above typical'} sub={best ? <Verdict worth={best.value} against={bySalary ? best.salary : best.market_estimate} basis={bySalary ? 'pay' : 'typical'} /> : undefined}>
               {best ? (
-                <Link to={`/nba/players/${best.player_id}`} className="link">
+                <Link to={profileHref('nba', best.player_id, { season, asOf })} className="link">
                   {best.name}
                 </Link>
               ) : (
@@ -205,7 +218,7 @@ export default function Overview() {
             </Kpi>
             <Kpi label={bySalary ? 'Most overpaid' : 'Furthest below typical'} sub={worst ? <Verdict worth={worst.value} against={bySalary ? worst.salary : worst.market_estimate} basis={bySalary ? 'pay' : 'typical'} /> : undefined}>
               {worst ? (
-                <Link to={`/nba/players/${worst.player_id}`} className="link">
+                <Link to={profileHref('nba', worst.player_id, { season, asOf })} className="link">
                   {worst.name}
                 </Link>
               ) : (
@@ -290,7 +303,7 @@ export default function Overview() {
                       {d.recent_changes.map((r) => (
                         <tr key={r.player_id}>
                           <td>
-                            <Link className="link font-medium" to={`/nba/players/${r.player_id}`}>
+                            <Link className="link font-medium" to={profileHref('nba', r.player_id, { season, asOf })}>
                               {r.name}
                             </Link>
                             <div className="text-[12px] text-muted">
@@ -316,19 +329,23 @@ export default function Overview() {
             (bySalary ? (
               <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
                 <Card title="Most underpaid" subtitle="Worth far more than his salary. Young players on rookie contracts often top this list, because league rules cap what they can be paid.">
-                  <ContractTable rows={d.favorable} caption="Most underpaid players" basis="salary" />
+                  <ContractTable rows={d.favorable} caption="Most underpaid players" basis="salary" season={season} asOf={asOf} />
+                  <RankingLink to={ranking('desc')} />
                 </Card>
                 <Card title="Most overpaid" subtitle="Paid more than his play was worth this season. That doesn't make him a bad player: stars on big contracts often land here.">
-                  <ContractTable rows={d.unfavorable} caption="Most overpaid players" basis="salary" />
+                  <ContractTable rows={d.unfavorable} caption="Most overpaid players" basis="salary" season={season} asOf={asOf} />
+                  <RankingLink to={ranking('asc')} />
                 </Card>
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
                 <Card title="Worth most above typical pay" subtitle="Worth far more than players like him usually earn. Salaries for this season aren't known yet.">
-                  <ContractTable rows={d.favorable} caption="Worth most above typical pay" basis="market_estimate" />
+                  <ContractTable rows={d.favorable} caption="Worth most above typical pay" basis="market_estimate" season={season} asOf={asOf} />
+                  <RankingLink to={ranking('desc')} />
                 </Card>
                 <Card title="Worth most below typical pay" subtitle="Veterans and stars often land here: their pay reflects reputation and role, which this season's play alone doesn't capture.">
-                  <ContractTable rows={d.unfavorable} caption="Worth most below typical pay" basis="market_estimate" />
+                  <ContractTable rows={d.unfavorable} caption="Worth most below typical pay" basis="market_estimate" season={season} asOf={asOf} />
+                  <RankingLink to={ranking('asc')} />
                 </Card>
               </div>
             ))}

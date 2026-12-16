@@ -35,6 +35,25 @@ test('search opens a player profile and window change updates the URL', async ({
   await expect(page.getByText(/Worth this season/i).first()).toBeVisible()
 })
 
+test('overview links keep the season, and the top table leads to its full ranking', async ({ page }) => {
+  // The NBA demo has salaries through 2019-20, so 2018-19 shows the "Most underpaid" table.
+  await page.goto('/nba?season=2018-19')
+  const card = page.locator('section.card').filter({ has: page.getByRole('heading', { name: 'Most underpaid', exact: true }) })
+  const first = card.locator('table.data tbody tr').first().getByRole('link')
+  const name = (await first.textContent())!.trim()
+  await first.click()
+  await expect(page).toHaveURL(/\/nba\/players\/\d+\?season=2018-19/)
+  await expect(page.locator('.eyebrow').first()).toContainText('2018-19')
+  await page.goBack()
+  await card.getByRole('link', { name: /See the full ranking/ }).click()
+  await expect(page).toHaveURL(/\/nba\/players\?/)
+  await expect(page).toHaveURL(/season=2018-19/)
+  await expect(page).toHaveURL(/sort=surplus/)
+  await expect(page).toHaveURL(/order=desc/)
+  await expect(page).toHaveURL(/min_games=20/)
+  await expect(page.locator('table.data tbody tr').first().getByRole('link').first()).toHaveText(name)
+})
+
 test('players table lists the league', async ({ page }) => {
   await page.goto('/nba/players')
   await expect(page.locator('table.data tbody tr').first()).toBeVisible()

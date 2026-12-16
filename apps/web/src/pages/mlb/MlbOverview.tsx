@@ -7,6 +7,7 @@ import { PlayerSearch } from '../../components/PlayerSearch'
 import { Card, Empty, ErrorState, HowToRead, InfoTip, Kpi, Loading, Notice, PageHeader, Verdict } from '../../components/ui'
 import { RANGE_TIP, TYPICAL, TYPICAL_TIP, WORTH, WORTH_TIP, likely, verdict } from '../../lib/words'
 import { apiGet } from '../../lib/api'
+import { profileHref } from '../../lib/leagues'
 import { AXIS_TICK } from '../../lib/chartStyle'
 import { money, moneyAxis, niceTicks, num } from '../../lib/format'
 import { JOB_LABEL, useMlbMeta, type MlbOverview as Data, type MlbRow } from '../../lib/mlb'
@@ -25,7 +26,7 @@ function payOf(r: MlbRow, bySalary: boolean): number | null {
   return bySalary ? r.salary : r.market_estimate
 }
 
-function GapTable({ rows, bySalary }: { rows: MlbRow[]; bySalary: boolean }) {
+function GapTable({ rows, bySalary, season }: { rows: MlbRow[]; bySalary: boolean; season: number }) {
   return (
     <div className="table-wrap" tabIndex={0}>
       <table className="data">
@@ -50,7 +51,7 @@ function GapTable({ rows, bySalary }: { rows: MlbRow[]; bySalary: boolean }) {
           {rows.map((r) => (
             <tr key={r.id}>
               <td className="min-w-[9rem] whitespace-normal [overflow-wrap:anywhere]">
-                <Link className="link font-medium" to={`/mlb/players/${r.id}`}>
+                <Link className="link font-medium" to={profileHref('mlb', r.id, { season })}>
                   {r.name}
                 </Link>
                 <div className="text-[12px] text-muted">
@@ -100,7 +101,7 @@ export default function MlbOverview() {
   const scatter = (rows: MlbRow[]) => rows.map((r) => ({ ...r, pay: payOf(r, bySalary) }))
   const open = (p: unknown) => {
     const r = (p as { payload?: MlbRow }).payload
-    if (r) nav(`/mlb/players/${r.id}`)
+    if (r) nav(profileHref('mlb', r.id, { season }))
   }
   return (
     <div>
@@ -152,7 +153,7 @@ export default function MlbOverview() {
             </Kpi>
             <Kpi label={bySalary ? 'Most underpaid' : 'Furthest above typical'} sub={d.favorable[0] ? <Verdict worth={d.favorable[0].value} against={payOf(d.favorable[0], bySalary)} basis={basis} /> : undefined}>
               {d.favorable[0] ? (
-                <Link className="link" to={`/mlb/players/${d.favorable[0].id}`}>
+                <Link className="link" to={profileHref('mlb', d.favorable[0].id, { season })}>
                   {d.favorable[0].name}
                 </Link>
               ) : (
@@ -161,7 +162,7 @@ export default function MlbOverview() {
             </Kpi>
             <Kpi label={bySalary ? 'Most overpaid' : 'Furthest below typical'} sub={d.unfavorable[0] ? <Verdict worth={d.unfavorable[0].value} against={payOf(d.unfavorable[0], bySalary)} basis={basis} /> : undefined}>
               {d.unfavorable[0] ? (
-                <Link className="link" to={`/mlb/players/${d.unfavorable[0].id}`}>
+                <Link className="link" to={profileHref('mlb', d.unfavorable[0].id, { season })}>
                   {d.unfavorable[0].name}
                 </Link>
               ) : (
@@ -275,10 +276,10 @@ export default function MlbOverview() {
 
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <Card title={bySalary ? 'Most underpaid' : 'Worth most above typical pay'} subtitle={bySalary ? 'Worth far more than his salary. Young players before free agency often top this list, because their pay is held down by the rules.' : 'Worth far more than players like him usually earn.'}>
-              <GapTable rows={d.favorable} bySalary={bySalary} />
+              <GapTable rows={d.favorable} bySalary={bySalary} season={season} />
             </Card>
             <Card title={bySalary ? 'Most overpaid' : 'Worth most below typical pay'} subtitle="Paid more than his play was worth. Injured stars and big long-term deals often land here; it doesn't make him a bad player.">
-              <GapTable rows={d.unfavorable} bySalary={bySalary} />
+              <GapTable rows={d.unfavorable} bySalary={bySalary} season={season} />
             </Card>
           </div>
         </div>

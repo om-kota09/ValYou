@@ -7,6 +7,7 @@ import { PlayerSearch } from '../../components/PlayerSearch'
 import { Card, Empty, ErrorState, HowToRead, InfoTip, Kpi, Loading, Notice, PageHeader, Verdict } from '../../components/ui'
 import { RANGE_TIP, WORTH, WORTH_TIP, likely, verdict } from '../../lib/words'
 import { apiGet } from '../../lib/api'
+import { playersHref, profileHref } from '../../lib/leagues'
 import { AXIS_TICK } from '../../lib/chartStyle'
 import { money, moneyAxis, niceTicks, num } from '../../lib/format'
 import { seasonLabel, useNflMeta, type NflOverview as Data, type NflRow } from '../../lib/nfl'
@@ -20,7 +21,7 @@ export function NflUnavailable({ reason }: { reason?: string }) {
   )
 }
 
-function SurplusTable({ rows }: { rows: NflRow[] }) {
+function SurplusTable({ rows, season }: { rows: NflRow[]; season: number }) {
   return (
     <div className="table-wrap" tabIndex={0}>
       <table className="data">
@@ -45,7 +46,7 @@ function SurplusTable({ rows }: { rows: NflRow[] }) {
           {rows.map((r) => (
             <tr key={r.id}>
               <td className="min-w-[9rem] whitespace-normal [overflow-wrap:anywhere]">
-                <Link className="link font-medium" to={`/nfl/players/${r.id}`}>
+                <Link className="link font-medium" to={profileHref('nfl', r.id, { season })}>
                   {r.name}
                 </Link>
                 <div className="text-[12px] text-muted">
@@ -70,6 +71,16 @@ function SurplusTable({ rows }: { rows: NflRow[] }) {
   )
 }
 
+function RankingLink({ to }: { to: string }) {
+  return (
+    <p className="mt-3 text-[13px]">
+      <Link className="link" to={to}>
+        See the full ranking <span aria-hidden="true">→</span>
+      </Link>
+    </p>
+  )
+}
+
 export default function NflOverview() {
   const meta = useNflMeta()
   const [sp, setSp] = useSearchParams()
@@ -91,7 +102,7 @@ export default function NflOverview() {
   const axis = niceTicks(Math.max(1, ...(d?.scatter ?? []).flatMap((r) => [r.value ?? 0, r.cap_number ?? 0])))
   const open = (p: unknown) => {
     const r = (p as { payload?: NflRow }).payload
-    if (r) nav(`/nfl/players/${r.id}`)
+    if (r) nav(profileHref('nfl', r.id, { season }))
   }
   return (
     <div>
@@ -139,7 +150,7 @@ export default function NflOverview() {
             </Kpi>
             <Kpi label="Most underpaid" sub={d.favorable[0] ? <Verdict worth={d.favorable[0].value} against={d.favorable[0].cap_number} basis="pay" /> : undefined}>
               {d.favorable[0] ? (
-                <Link className="link" to={`/nfl/players/${d.favorable[0].id}`}>
+                <Link className="link" to={profileHref('nfl', d.favorable[0].id, { season })}>
                   {d.favorable[0].name}
                 </Link>
               ) : (
@@ -148,7 +159,7 @@ export default function NflOverview() {
             </Kpi>
             <Kpi label="Most overpaid" sub={d.unfavorable[0] ? <Verdict worth={d.unfavorable[0].value} against={d.unfavorable[0].cap_number} basis="pay" /> : undefined}>
               {d.unfavorable[0] ? (
-                <Link className="link" to={`/nfl/players/${d.unfavorable[0].id}`}>
+                <Link className="link" to={profileHref('nfl', d.unfavorable[0].id, { season })}>
                   {d.unfavorable[0].name}
                 </Link>
               ) : (
@@ -260,10 +271,12 @@ export default function NflOverview() {
 
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <Card title="Most underpaid" subtitle="Worth far more than his cap hit. Players on rookie contracts often top this list, because rookie pay is set by the league's wage scale.">
-              <SurplusTable rows={d.favorable} />
+              <SurplusTable rows={d.favorable} season={season} />
+              <RankingLink to={playersHref('nfl', { season, sort: 'surplus', order: 'desc' })} />
             </Card>
             <Card title="Most overpaid" subtitle="His cap hit was more than his play was worth. That doesn't make him a bad player: stars on big deals and players who missed games often land here.">
-              <SurplusTable rows={d.unfavorable} />
+              <SurplusTable rows={d.unfavorable} season={season} />
+              <RankingLink to={playersHref('nfl', { season, sort: 'surplus', order: 'asc' })} />
             </Card>
           </div>
         </div>

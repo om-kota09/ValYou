@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Avatar, Badge, Card, Delta, Empty, ErrorState, Loading, Notice, PageHeader, Segmented } from '../components/ui'
 import { apiGet, type OffseasonMove, type OffseasonResponse } from '../lib/api'
 import { date, money } from '../lib/format'
+import { profileHref } from '../lib/leagues'
 
 const KINDS = ['all', 'trade', 'signing', 'draft_signing', 'two_way', 'waived', 'abroad'] as const
 const KIND_LABELS: Record<(typeof KINDS)[number], string> = {
@@ -122,7 +123,7 @@ export default function Offseason() {
                           <Avatar name={m.player_name} url={m.photo_url} size={26} />
                         </span>
                         {m.player_id ? (
-                          <Link to={`/nba/players/${m.player_id}`} className="font-medium hover:underline">
+                          <Link to={profileHref('nba', m.player_id, { season: d.previous_season })} className="font-medium hover:underline">
                             {m.player_name}
                           </Link>
                         ) : (

@@ -7,6 +7,7 @@ import { SeasonPicker } from '../components/SeasonPicker'
 import { Avatar, Badge, Card, Empty, ErrorState, Loading, PageHeader, Verdict } from '../components/ui'
 import { apiGet, type PlayersResponse } from '../lib/api'
 import { date, money, num, pct } from '../lib/format'
+import { profileHref } from '../lib/leagues'
 
 const COLS: { key: string; label: string; sortable?: string; right?: boolean }[] = [
   { key: 'name', label: 'Player', sortable: 'name' },
@@ -156,7 +157,7 @@ export default function Players() {
                         <span className="mr-2 inline-block align-middle">
                           <Avatar name={r.name} url={r.photo_url} size={26} />
                         </span>
-                        <Link to={`/nba/players/${r.player_id}?season=${d.season}`} className="font-medium hover:underline">
+                        <Link to={profileHref('nba', r.player_id, { season: d.season, asOf: params.as_of })} className="font-medium hover:underline">
                           {r.name}
                         </Link>{' '}
                         <span className="text-[12px] text-muted">

@@ -75,3 +75,6 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
 - [x] Chart axes read "$20.0M ... $77.2M" and the scatter card had blank space under it. Axes now
       step in round figures ($0, $20M, $40M), the scatter y axis says "Worth", the card fits its
       chart, and charts no longer add an unnamed tab stop. Regression tests: `e2e/layout.spec.ts`.
+- [x] Overview player links opened the player's latest season, so the verdict could disagree with
+      the row clicked. They now keep the overview's season (and NBA snapshot date), and the NBA and
+      NFL top tables link to the full ranking. Regression test: `e2e/flows.spec.ts`.
