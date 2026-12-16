@@ -7,7 +7,7 @@ import { useMeta } from '../lib/meta'
 import { PlayerSearch } from '../components/PlayerSearch'
 import { Badge, Card, Delta, Empty, ErrorState, InfoTip, Loading, Notice, PageHeader, Segmented, Spinner, Stat } from '../components/ui'
 import { apiGet, apiPost, type Job, type SimulationResult, type Valuation } from '../lib/api'
-import { date, money, num, pct } from '../lib/format'
+import { date, money, moneyAxis, num, pct } from '../lib/format'
 
 interface Team {
   id: number
@@ -281,9 +281,9 @@ export default function ScenarioLab() {
                   <p className="mt-2 text-[12.5px] text-muted">{res.interval_note}</p>
                   <div className="mt-4 h-[220px] w-full" role="img" aria-label="Histogram of simulated annual value.">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={hist} margin={{ top: 4, right: 8, left: 4, bottom: 4 }} barCategoryGap={1}>
+                      <BarChart accessibilityLayer={false} data={hist} margin={{ top: 4, right: 8, left: 4, bottom: 4 }} barCategoryGap={1}>
                         <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
-                        <XAxis dataKey="x" tickFormatter={(v) => money(v)} tick={{ fill: 'var(--muted)', fontSize: 11 }} minTickGap={30} />
+                        <XAxis dataKey="x" tickFormatter={(v: number) => moneyAxis(Math.abs(v) >= 1e6 ? Math.round(v / 1e5) * 1e5 : v)} tick={{ fill: 'var(--muted)', fontSize: 11 }} minTickGap={30} />
                         <YAxis tick={{ fill: 'var(--muted)', fontSize: 11 }} width={40} />
                         <Tooltip formatter={(v) => [v, 'draws']} labelFormatter={(v) => `≈ ${money(Number(v))}`} />
                         <Bar dataKey="n" fill="var(--chart-1)" isAnimationActive={false} />

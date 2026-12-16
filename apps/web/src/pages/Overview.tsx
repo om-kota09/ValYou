@@ -9,7 +9,7 @@ import { ChartTip } from '../components/charts'
 import { AXIS_TICK } from '../lib/chartStyle'
 import { Card, Delta, Empty, ErrorState, HowToRead, InfoTip, Kpi, Loading, Notice, PageHeader, Verdict } from '../components/ui'
 import { apiGet } from '../lib/api'
-import { date, money } from '../lib/format'
+import { date, money, moneyAxis, niceTicks } from '../lib/format'
 import { FLAG_TIP, RANGE_TIP, TYPICAL, TYPICAL_TIP, WORTH, WORTH_TIP, likely, verdict } from '../lib/words'
 
 interface Row {
@@ -137,7 +137,7 @@ export default function Overview() {
   const bySalary = d?.comparison_basis !== 'market_estimate'
   const xKey = bySalary ? 'salary' : 'market_estimate'
   const xLabel = bySalary ? 'Paid (salary)' : `${TYPICAL} for players like him`
-  const maxAxis = d ? Math.max(...d.scatter.map((r) => Math.max((bySalary ? r.salary : r.market_estimate) ?? 0, r.value)), 1) : 1
+  const axis = niceTicks(d ? Math.max(...d.scatter.map((r) => Math.max((bySalary ? r.salary : r.market_estimate) ?? 0, r.value)), 1) : 1)
   const open = (p: unknown) => {
     const r = (p as { payload?: Row }).payload ?? (p as Row)
     if (r?.player_id) nav(`/nba/players/${r.player_id}`)
@@ -213,7 +213,7 @@ export default function Overview() {
               )}
             </Kpi>
           </div>
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:items-start">
             <Card
               title={
                 <span className="flex items-center gap-1">
@@ -229,11 +229,11 @@ export default function Overview() {
                 <>
                   <div className="h-[400px] w-full" role="img" aria-label={`Scatter plot of ${compared.length} players: ${xLabel.toLowerCase()} on the horizontal axis, estimated value on the vertical axis.`}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <ScatterChart margin={{ top: 8, right: 16, bottom: 28, left: 8 }}>
+                      <ScatterChart accessibilityLayer={false} margin={{ top: 8, right: 24, bottom: 28, left: 8 }}>
                         <CartesianGrid stroke="var(--chart-grid)" />
-                        <XAxis type="number" dataKey={xKey} name={xLabel} domain={[0, maxAxis]} tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: 'var(--border-strong)' }} label={{ value: xLabel, position: 'insideBottom', offset: -18, fill: 'var(--muted)', fontSize: 12 }} />
-                        <YAxis type="number" dataKey="value" name={WORTH} domain={[0, maxAxis]} tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={false} width={64} />
-                        <ReferenceLine segment={[{ x: 0, y: 0 }, { x: maxAxis, y: maxAxis }]} stroke="var(--border-strong)" strokeDasharray="5 4" ifOverflow="hidden" />
+                        <XAxis type="number" dataKey={xKey} name={xLabel} domain={[0, axis.top]} ticks={axis.ticks} tickFormatter={moneyAxis} tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: 'var(--border-strong)' }} label={{ value: xLabel, position: 'insideBottom', offset: -18, fill: 'var(--muted)', fontSize: 12 }} />
+                        <YAxis type="number" dataKey="value" name={WORTH} label={{ value: WORTH, angle: -90, position: 'insideLeft', fill: 'var(--muted)', fontSize: 12 }} domain={[0, axis.top]} ticks={axis.ticks} tickFormatter={moneyAxis} tick={AXIS_TICK} tickLine={false} axisLine={false} width={64} />
+                        <ReferenceLine segment={[{ x: 0, y: 0 }, { x: axis.top, y: axis.top }]} stroke="var(--border-strong)" strokeDasharray="5 4" ifOverflow="hidden" />
                         <Tooltip
                           cursor={{ strokeDasharray: '3 3', stroke: 'var(--border-strong)' }}
                           content={({ payload }) => {

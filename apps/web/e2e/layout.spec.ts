@@ -13,6 +13,7 @@ async function sidewaysOverflow(page: Page): Promise<number> {
 }
 
 test.beforeEach(() => {
+  if (test.info().titlePath.includes('chart axes')) return
   test.skip(test.info().project.name !== 'desktop', 'the viewport is set here; one project is enough')
 })
 
@@ -115,4 +116,77 @@ test('money in the NBA players list is set in the mono face', async ({ page }) =
   const worth = page.locator('main table.data tbody tr').first().locator('td').nth(1)
   await expect(worth).toHaveText(/\$/)
   expect(await worth.evaluate((el) => getComputedStyle(el).fontFamily)).toContain('Mono')
+})
+
+// Axis ticks are round dollar figures ($0, $20M, $40M), never "$77.2M" or "$20.0M", and none is
+// cut off at the chart's edge. Runs in both projects at their own screen size.
+test.describe('chart axes', () => {
+  const TICK = /^\$0$|^\$\d+(\.\d{1,2})?[KMB]$/
+  const TRAILING_ZERO = /\.\d?0[KMB]$/
+
+  test.beforeEach(async ({ page }) => {
+    const vp = test.info().project.use.viewport
+    if (vp) await page.setViewportSize(vp)
+  })
+
+  async function ticksOf(page: Page) {
+    return page.locator('main svg.recharts-surface').evaluateAll((svgs) =>
+      svgs.flatMap((svg) => {
+        const box = svg.getBoundingClientRect()
+        return [...svg.querySelectorAll('.recharts-cartesian-axis-tick-value')].map((t) => {
+          const r = t.getBoundingClientRect()
+          const inside = r.left >= box.left - 0.5 && r.right <= box.right + 0.5 && r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5
+          return { text: (t.textContent ?? '').trim(), inside, money: (t.textContent ?? '').includes('$') }
+        })
+      }),
+    )
+  }
+
+  function badTicks(ticks: { text: string; inside: boolean; money: boolean }[]) {
+    return ticks.filter((t) => t.text && (!t.inside || (t.money && (!TICK.test(t.text) || TRAILING_ZERO.test(t.text))))).map((t) => `${t.text}${t.inside ? '' : ' (clipped)'}`)
+  }
+
+  test('the NBA overview scatter has round ticks inside the chart, a Worth label and no tab stop', async ({ page }) => {
+    await page.goto('/nba')
+    await expect(page.locator('main .recharts-scatter-symbol').first()).toBeAttached()
+    await page.waitForLoadState('networkidle')
+    const ticks = await ticksOf(page)
+    expect(ticks.filter((t) => t.text.startsWith('$')).length).toBeGreaterThan(4)
+    expect(badTicks(ticks)).toEqual([])
+    // Recharts 3 draws axis labels in a layer of their own, outside .recharts-yAxis.
+    const worth = page.locator('main svg.recharts-surface text.recharts-label').filter({ hasText: /^Worth$/ })
+    await expect(worth).toHaveCount(1)
+    await expect(worth).toHaveAttribute('transform', /rotate\(-90/)
+    await expect(page.locator('main svg.recharts-surface[tabindex]')).toHaveCount(0)
+  })
+
+  test('the first NBA profile has round ticks on its charts and range bar', async ({ page, request }) => {
+    const id = (await (await request.get('/api/v1/players?page_size=1')).json()).items[0].player_id
+    await page.goto(`/nba/players/${id}`)
+    await expect(page.locator('main .recharts-cartesian-axis-tick-value').first()).toBeAttached()
+    await page.waitForLoadState('networkidle')
+    const ticks = await ticksOf(page)
+    expect(ticks.filter((t) => t.text.startsWith('$')).length).toBeGreaterThan(2)
+    expect(badTicks(ticks)).toEqual([])
+    const bar = (await page.locator('main figure .font-mono > span').allTextContents()).map((t) => t.trim())
+    expect(bar.length).toBeGreaterThan(2)
+    expect(bar.filter((t) => !TICK.test(t) || TRAILING_ZERO.test(t))).toEqual([])
+    await expect(page.locator('main svg.recharts-surface[tabindex]')).toHaveCount(0)
+  })
+
+  test('the overview scatter card hugs its chart on a 1440 px laptop', async ({ page }) => {
+    test.skip(test.info().project.name !== 'desktop', 'the side-by-side layout is desktop only')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/nba')
+    const svg = page.locator('main .recharts-scatter-symbol').first().locator('xpath=ancestor::*[local-name()="svg"][1]')
+    await expect(svg).toBeAttached()
+    await page.waitForLoadState('networkidle')
+    const gap = await svg.evaluate((el) => {
+      let card: Element | null = el.parentElement
+      while (card && !card.classList.contains('card')) card = card.parentElement
+      const c = (card ?? el.closest('section') ?? el.parentElement!).getBoundingClientRect()
+      return c.bottom - el.getBoundingClientRect().bottom
+    })
+    expect(gap).toBeLessThan(80)
+  })
 })

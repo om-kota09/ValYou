@@ -72,3 +72,6 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
 - [x] Overview tables clipped their verdicts on 1280-1440px laptops ("Underpaid by $60"). Verdicts
       are now short, ranges compact, long names wrap, and every table uses the house style with
       money in the mono face. Regression tests: `e2e/layout.spec.ts`, `e2e/a11y.spec.ts`.
+- [x] Chart axes read "$20.0M ... $77.2M" and the scatter card had blank space under it. Axes now
+      step in round figures ($0, $20M, $40M), the scatter y axis says "Worth", the card fits its
+      chart, and charts no longer add an unnamed tab stop. Regression tests: `e2e/layout.spec.ts`.

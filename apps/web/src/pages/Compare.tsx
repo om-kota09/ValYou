@@ -6,7 +6,7 @@ import { useMeta } from '../lib/meta'
 import { PlayerSearch } from '../components/PlayerSearch'
 import { Card, ErrorState, Loading, Notice, PageHeader, Segmented, Verdict } from '../components/ui'
 import { apiGet, type PlayersResponse, type Valuation } from '../lib/api'
-import { date, money, num, pct, WINDOW_LABELS } from '../lib/format'
+import { date, money, moneyAxis, num, pct, WINDOW_LABELS } from '../lib/format'
 import { TYPICAL, WORTH, likely } from '../lib/words'
 
 interface CompareResponse {
@@ -164,10 +164,10 @@ export default function Compare() {
             <Card title={`Worth, pay and typical pay · ${season} as of ${date(q.data.as_of)}`} subtitle="The thin line on each worth bar shows its likely range.">
               <div className="h-[300px] w-full" role="img" aria-label="Grouped bars comparing worth, salary and typical pay for each player.">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chart} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
+                  <BarChart accessibilityLayer={false} data={chart} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
                     <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
                     <XAxis dataKey="name" tick={{ fill: 'var(--muted)', fontSize: 12 }} />
-                    <YAxis tickFormatter={(v) => money(v)} tick={{ fill: 'var(--muted)', fontSize: 12 }} width={62} />
+                    <YAxis tickFormatter={moneyAxis} tick={{ fill: 'var(--muted)', fontSize: 12 }} width={62} />
                     <Tooltip formatter={(v) => money(Number(v))} labelFormatter={(_, p) => (p?.[0]?.payload as { full?: string })?.full ?? ''} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
                     <Bar dataKey="value" name="Worth" fill="var(--chart-1)" isAnimationActive={false}>

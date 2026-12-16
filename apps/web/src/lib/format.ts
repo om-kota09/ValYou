@@ -10,6 +10,34 @@ export function money(v: number | null | undefined, opts: { signed?: boolean } =
   return `${sign}$${Math.round(a)}`
 }
 
+/**
+ * Round ticks for an axis that starts at 0. The step is 1, 2, 2.5 or 5 × 10^n, so labels read
+ * $0, $20M, $40M rather than $19.3M, $38.6M. `top` is the last tick; use it as the domain end.
+ */
+export function niceTicks(max: number, count = 4): { ticks: number[]; top: number } {
+  const m = Number.isFinite(max) && max > 0 ? max : 1
+  const raw = m / count
+  const mag = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].map((f) => f * mag).find((s) => s >= raw * (1 - 1e-9)) ?? 10 * mag
+  const n = Math.max(1, Math.ceil(m / step - 1e-9))
+  return { ticks: Array.from({ length: n + 1 }, (_, i) => i * step), top: n * step }
+}
+
+/**
+ * Dollar axis label: like money() with trailing zeros dropped ($20M, $1.25M, $1.2B, $500K, $0).
+ * Millions keep up to two decimals so an automatic Recharts step such as $1.25M is not shown as $1.3M.
+ */
+export function moneyAxis(v: number): string {
+  if (!Number.isFinite(v)) return ''
+  const sign = v < 0 ? '−' : ''
+  const a = Math.abs(v)
+  const trim = (x: number, digits: number) => String(Number(x.toFixed(digits)))
+  if (a >= 1e9) return `${sign}$${trim(a / 1e9, 2)}B`
+  if (a >= 1e6) return `${sign}$${trim(a / 1e6, 2)}M`
+  if (a >= 1e3) return `${sign}$${Math.round(a / 1e3)}K`
+  return `${sign}$${Math.round(a)}`
+}
+
 export function num(v: number | null | undefined, digits = 1, opts: { signed?: boolean } = {}): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '—'
   const s = Math.abs(v).toFixed(digits)

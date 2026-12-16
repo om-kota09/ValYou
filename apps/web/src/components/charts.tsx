@@ -2,7 +2,7 @@ import { AXIS_TICK } from '../lib/chartStyle'
 import type { ReactNode } from 'react'
 import { Area, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Drivers, HistoryPoint } from '../lib/api'
-import { date, FEATURE_SHORT, money, num } from '../lib/format'
+import { date, FEATURE_SHORT, money, moneyAxis, niceTicks, num } from '../lib/format'
 
 /** The one tooltip look used by every chart. */
 export function ChartTip({ children }: { children: ReactNode }) {
@@ -16,9 +16,8 @@ export function ChartTip({ children }: { children: ReactNode }) {
  * the salary sits inside the plausible range.
  */
 export function ValueRangeBar({ value, lo, hi, salary, market, salaryLabel = 'Paid' }: { value: number; lo: number; hi: number; salary: number | null; market: number | null; salaryLabel?: string }) {
-  const top = Math.max(hi, salary ?? 0, market ?? 0, 1) * 1.08
+  const { ticks, top } = niceTicks(Math.max(hi, salary ?? 0, market ?? 0, 1))
   const at = (x: number) => `${Math.max(0, Math.min(100, (x / top) * 100))}%`
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * top)
   return (
     <figure className="m-0" aria-label={`Worth ${money(value)}, likely ${money(lo)} to ${money(hi)}${salary !== null ? `; ${salaryLabel.toLowerCase()} ${money(salary)}` : ''}${market !== null ? `; typical pay ${money(market)}` : ''}.`}>
       <div className="relative h-16">
@@ -33,7 +32,7 @@ export function ValueRangeBar({ value, lo, hi, salary, market, salaryLabel = 'Pa
         )}
         <div className="absolute inset-x-0 bottom-0 flex justify-between font-mono text-[10.5px] text-faint" aria-hidden>
           {ticks.map((t) => (
-            <span key={t}>{money(t)}</span>
+            <span key={t}>{moneyAxis(t)}</span>
           ))}
         </div>
       </div>
@@ -69,10 +68,10 @@ export function HistoryChart({ points, highlightSeason }: { points: HistoryPoint
   return (
     <div className="h-[320px] w-full" role="img" aria-label={`Worth over ${points.length} updates with its likely range, salary and typical pay.`}>
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
+        <ComposedChart accessibilityLayer={false} data={rows} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
           <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
           <XAxis dataKey="as_of" tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: 'var(--border-strong)' }} tickFormatter={(v: string) => (v.includes('start') ? '' : v.slice(0, 7))} minTickGap={24} />
-          <YAxis tickFormatter={(v) => money(v)} tick={AXIS_TICK} tickLine={false} axisLine={false} width={62} />
+          <YAxis tickFormatter={moneyAxis} tick={AXIS_TICK} tickLine={false} axisLine={false} width={62} />
           <Tooltip
             content={({ payload }) => {
               const r = payload?.[0]?.payload as (HistoryPoint & { gap?: boolean }) | undefined
