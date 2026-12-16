@@ -3,7 +3,7 @@ import { useId } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ValueRangeBar } from '../../components/charts'
 import { NotFound } from '../../components/NotFound'
-import { Card, ErrorState, InfoTip, Initials, Loading, Stat, Verdict } from '../../components/ui'
+import { Card, ErrorState, HeroPay, HeroVerdict, InfoTip, Initials, Loading, Stat, Verdict } from '../../components/ui'
 import { likely, summary } from '../../lib/words'
 import { apiGet, isNotFound } from '../../lib/api'
 import { useTitle } from '../../lib/title'
@@ -46,15 +46,20 @@ export default function MlbPlayer() {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-6 border-b border-border pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
-        <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:gap-5">
-          <div className="enter shrink-0">
+        <div className="flex min-w-0 items-start gap-5">
+          <div className="enter hidden shrink-0 sm:block" data-testid="profile-avatar">
             <Initials name={p.name} size={112} />
           </div>
           <div className="min-w-0">
             <div className="eyebrow enter">
               MLB · {job} · {s?.team ?? p.latest_team ?? 'no team'} · {s?.season}
             </div>
-            <h1 className="enter mt-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:text-[38px]">{p.name}</h1>
+            <div className="mt-2 flex items-center gap-3">
+              <div className="enter shrink-0 sm:hidden" data-testid="profile-avatar">
+                <Initials name={p.name} size={56} />
+              </div>
+              <h1 className="enter min-w-0 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:text-[38px]">{p.name}</h1>
+            </div>
             <div className="enter-2 mt-2 text-[14px] text-muted">
               {[age ? `age ${age} in ${s?.season}` : null, p.debut_season ? `MLB debut ${p.debut_season}` : null, `${seasons[0]?.season}–${seasons[seasons.length - 1]?.season} in the data`].filter(Boolean).join(' · ')}
             </div>
@@ -81,26 +86,33 @@ export default function MlbPlayer() {
             )}
           </div>
         </div>
-        <div className="enter-3 card min-w-0 p-5">
+        <div className="enter-3 card min-w-0 p-5" data-testid="profile-hero">
           {s && s.value !== null && s.value_lo !== null && s.value_hi !== null ? (
             <>
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <div>
                   <div className="label flex items-center gap-1">
-                    Worth this season
-                    <InfoTip text="What the league paid this player's position or pitching role this season, split by runs above a replacement player. A model estimate, not a contract offer." label="About worth" />
+                    {s.season === p.latest_season ? 'Worth this season' : `Worth in ${s.season}`}
+                    <InfoTip text="What the league paid this player's position or pitching role that season, split by runs above a replacement player. A model estimate, not a contract offer." label="About worth" />
                   </div>
                   <div className="figure mt-1 text-[40px] font-medium leading-none tracking-[-0.02em]">{money(s.value)}</div>
+                  <HeroPay pay={s.salary} typical={s.market_estimate} />
                 </div>
                 <div className="tnum pb-1 text-[13px] text-muted sm:text-right">
                   {likely(s.value_lo, s.value_hi)}
                   <div>{s.season} season</div>
                 </div>
               </div>
+              <HeroVerdict worth={s.value} pay={s.salary} typical={s.market_estimate} sub={s.salary !== null ? 'His worth against his salary' : 'His salary isn’t known yet, so against typical pay'} />
               <p className="mt-4 max-w-[62ch] text-[14px] leading-relaxed">
                 {summary({ worth: s.value, lo: s.value_lo, hi: s.value_hi, pay: s.salary, payWord: 'salary', typical: s.market_estimate, season: String(s.season) })}
               </p>
-              {s.salary_note && <p className="mt-2 max-w-[62ch] text-[13px] leading-snug text-muted">{s.salary_note}</p>}
+              {s.salary_note && (
+                <p data-testid="salary-note" className="mt-2 max-w-[62ch] text-[13px] leading-snug text-muted">
+                  {s.salary === null ? `His ${s.season} salary isn’t in the file yet. For reference: ` : ''}
+                  {s.salary_note}
+                </p>
+              )}
               <div className="mt-4">
                 <ValueRangeBar value={s.value} lo={s.value_lo} hi={s.value_hi} salary={s.salary} market={s.market_estimate} salaryLabel="Salary" />
               </div>
@@ -123,12 +135,18 @@ export default function MlbPlayer() {
 
       {s && (
         <Card title={`${s.season} season`} subtitle={`${s.teams.length > 1 ? s.teams.join(', ') : (s.team ?? 'No team')} · ${s.games} games${batted ? ` · ${num(s.pa, 0)} plate appearances` : ''}${pitched ? ` · ${innings(s.stats.ip_outs)} innings` : ''}`}>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat label="Paid (salary)" value={s.salary === null ? <span className="text-[18px] text-muted">Unavailable</span> : money(s.salary)} sub={s.salary_note ? 'Paid this season; the rest is deferred' : s.salary !== null ? 'Reported pay for the season' : s.salary_known ? 'Not in the salary file' : `The salary file runs through ${p.last_salary_season}`} tip="Salaries come from a file compiled from Spotrac; 2020 amounts are prorated for the 60-game season." />
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <Stat
+              label="Paid (salary)"
+              kind={s.salary === null ? 'text' : 'number'}
+              value={s.salary === null ? <span className="text-[18px] font-medium text-muted">Unavailable</span> : money(s.salary)}
+              sub={s.salary === null ? (s.salary_known ? 'Not in the salary file' : s.salary_note ? 'Not in the salary file yet; see the note above' : `The salary file runs through ${p.last_salary_season}`) : s.salary_note ? `Paid in ${s.season}; the rest is deferred` : 'Reported pay for the season'}
+              tip="Salaries come from a file compiled from Spotrac; 2020 amounts are prorated for the 60-game season."
+            />
             <Stat label="Typical pay" value={money(s.market_estimate)} sub={`What players like him usually earn · ${likely(s.market_lo, s.market_hi)}`} tip="LightGBM estimate of the player's share of league payroll from the two previous seasons, times this season's payroll." />
-            <Stat label="Verdict" value={s.salary !== null ? <Verdict wrap className="text-[20px]" worth={s.value} against={s.salary} basis="pay" /> : <Verdict wrap className="text-[20px]" worth={s.value} against={s.market_estimate} basis="typical" />} sub={s.value === null ? 'Needs enough playing time to value' : s.salary !== null ? 'His worth against his salary' : 'His salary isn’t known yet, so against typical pay'} />
             <Stat
               label="Runs added above a backup"
+              kind={s.rar === null ? 'text' : 'number'}
               value={s.rar === null ? <span className="text-[18px] text-muted">n/a</span> : num(s.rar, 1, { signed: true })}
               sub={s.jobs.length ? s.jobs.map((j) => `${jobName(j.valued_as)} ${num(j.rar, 1, { signed: true })}`).join(' · ') : 'Not valued this season'}
               tip="Runs added per plate appearance (prevented per batter faced for pitchers), shrunk toward the league average, above the rate of the players beyond each position's regulars, times plate appearances."
@@ -208,7 +226,7 @@ export default function MlbPlayer() {
                   <td className="r figure">{money(x.salary)}</td>
                   <td className="r figure">{money(x.value)}</td>
                   <td className="r figure">{money(x.market_estimate)}</td>
-                  <td className="r figure">
+                  <td className="r">
                     {x.salary !== null ? <Verdict short worth={x.value} against={x.salary} basis="pay" /> : <Verdict short worth={x.value} against={x.market_estimate} basis="typical" />}
                   </td>
                 </tr>

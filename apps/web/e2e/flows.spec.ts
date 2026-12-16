@@ -362,3 +362,30 @@ test('a shared link unfurls into a card with an image, and robots.txt is a real 
   expect(robots.status()).toBe(200)
   expect(robots.headers()['content-type']).not.toContain('html')
 })
+
+// The core answer, worth against pay and who comes out ahead, sits in the profile hero, where a
+// phone shows it without scrolling. Verdict words are set in the sans face, dollar figures in mono.
+test('the profile hero shows worth, pay and the verdict above the fold', async ({ page, request }, testInfo) => {
+  const id = (await (await request.get('/api/v1/players?page_size=1')).json()).items[0].player_id
+  await page.goto(`/nba/players/${id}`)
+  const hero = page.getByTestId('profile-hero')
+  const verdict = hero.getByTestId('hero-verdict')
+  await expect(verdict).toContainText(/Underpaid|Overpaid|Paid about right|typical/, { timeout: 20_000 })
+  const pay = hero.getByTestId('hero-pay')
+  await expect(pay).toContainText(/^(Paid|Typical pay) \$/)
+  const box = (await verdict.boundingBox())!
+  const avatar = (await page.getByTestId('profile-avatar').filter({ visible: true }).boundingBox())!
+  if (testInfo.project.name === 'mobile') {
+    expect(box.y + box.height).toBeLessThan(page.viewportSize()!.height)
+    expect(avatar.height).toBeLessThanOrEqual(64)
+  } else {
+    expect(avatar.height).toBe(112)
+  }
+  const font = (l: import('@playwright/test').Locator) => l.evaluate((el) => getComputedStyle(el).fontFamily)
+  expect(await font(verdict)).not.toContain('Mono')
+  expect(await font(pay.locator('.figure'))).toContain('Mono')
+  // The season card drops the repeated verdict but keeps the pay detail the hero has no room for.
+  const card = page.locator('section.card').filter({ hasText: 'Impact on the court' })
+  await expect(card.locator('.label').filter({ hasText: /^Verdict$/ })).toHaveCount(0)
+  await expect(card.locator('.label').filter({ hasText: /^Paid$/ })).toHaveCount(1)
+})

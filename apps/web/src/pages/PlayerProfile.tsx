@@ -6,7 +6,7 @@ import { DriverBars, HistoryChart, ValueRangeBar } from '../components/charts'
 import { NotFound } from '../components/NotFound'
 import { useMeta } from '../lib/meta'
 import { useTitle } from '../lib/title'
-import { Avatar, Badge, Card, Delta, Empty, ErrorState, InfoTip, Loading, Notice, Segmented, Stat, Verdict } from '../components/ui'
+import { Avatar, Badge, Card, Delta, Empty, ErrorState, HeroPay, HeroVerdict, InfoTip, Loading, Notice, Segmented, Stat } from '../components/ui'
 import { apiGet, isNotFound, type HistoryPoint, type PlayerInfo, type Valuation } from '../lib/api'
 import { date, money, num, pct, STATUS_LABELS, WINDOW_LABELS } from '../lib/format'
 import { TYPICAL, TYPICAL_TIP, WORTH_TIP, likely, summary } from '../lib/words'
@@ -67,15 +67,20 @@ export default function PlayerProfile() {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-6 border-b border-border pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
-        <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:gap-5">
-          <div className="enter shrink-0">
-            <Avatar name={p.name} url={p.photo?.url} size={112} />
+        <div className="flex min-w-0 items-start gap-5">
+          <div className="enter hidden shrink-0 sm:block" data-testid="profile-avatar">
+            <Avatar name={p.name} url={p.photo?.url} size={112} eager />
           </div>
           <div className="min-w-0">
             <div className="eyebrow enter">
               Player · {p.seasons.find((s) => s.season === season)?.team ?? 'no team'} · {season}
             </div>
-            <h1 className="enter mt-2 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:text-[38px]">{p.name}</h1>
+            <div className="mt-2 flex items-center gap-3">
+              <div className="enter shrink-0 sm:hidden" data-testid="profile-avatar">
+                <Avatar name={p.name} url={p.photo?.url} size={56} eager />
+              </div>
+              <h1 className="enter min-w-0 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:text-[38px]">{p.name}</h1>
+            </div>
             <div className="enter-2 mt-2 text-[14px] text-muted">
               {p.position ? `${p.position} · ` : ''}
               {p.first_season?.slice(0, 4)}–{p.last_season?.slice(0, 4)} in the dataset
@@ -100,7 +105,7 @@ export default function PlayerProfile() {
               </Link>
             </div>
             {p.photo && (
-              <div className="mt-3 text-[11.5px] text-faint">
+              <div className="mt-3 text-[11px] text-faint">
                 Photo: {p.photo.artist ?? 'Wikimedia Commons contributor'},{' '}
                 {p.photo.license_url ? (
                   <a href={p.photo.license_url} target="_blank" rel="noreferrer" className="link">
@@ -117,16 +122,17 @@ export default function PlayerProfile() {
             )}
           </div>
         </div>
-        <div className="enter-3 card min-w-0 p-5">
+        <div className="enter-3 card min-w-0 p-5" data-testid="profile-hero">
           {current ? (
             <>
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <div>
                   <div className="label flex items-center gap-1">
-                    Worth this season
+                    {season === lastPlayed ? 'Worth this season' : `Worth in ${season}`}
                     <InfoTip text={`${WORTH_TIP} ${current.value.label}. ${current.value.interval_type}.`} label="About worth" />
                   </div>
                   <div className="figure mt-1 text-[40px] font-medium leading-none tracking-[-0.02em]">{money(current.value.estimate)}</div>
+                  <HeroPay pay={current.salary.amount} typical={current.market?.estimate ?? null} />
                 </div>
                 <div className="tnum pb-1 text-[13px] text-muted sm:text-right">
                   {likely(current.value.lo, current.value.hi)}
@@ -136,8 +142,22 @@ export default function PlayerProfile() {
                   </div>
                 </div>
               </div>
+              <HeroVerdict
+                worth={current.value.estimate}
+                pay={current.salary.amount}
+                typical={current.market?.estimate ?? null}
+                sub={
+                  current.salary.amount === null
+                    ? 'His salary isn’t known yet, so against typical pay'
+                    : current.surplus.estimate === null
+                      ? current.surplus.reason
+                      : current.surplus.lo! < 0 && current.surplus.hi! > 0
+                        ? 'Close call: the likely range includes paid about right'
+                        : 'Clear even at the edges of the likely range'
+                }
+              />
               <p className="mt-4 max-w-[62ch] text-[14px] leading-relaxed">
-                {summary({ worth: current.value.estimate, lo: current.value.lo, hi: current.value.hi, pay: current.salary.amount, payWord: 'salary', typical: current.market?.estimate })}
+                {summary({ worth: current.value.estimate, lo: current.value.lo, hi: current.value.hi, pay: current.salary.amount, payWord: 'salary', typical: current.market?.estimate, season: current.season })}
               </p>
               <div className="mt-4">
                 <ValueRangeBar value={current.value.estimate} lo={current.value.lo} hi={current.value.hi} salary={current.salary.amount} market={current.market?.estimate ?? null} />
@@ -225,13 +245,14 @@ export default function PlayerProfile() {
           )}
           {current.evidence.no_new_evidence && <Notice>{current.evidence.message} Last cutoff with evidence is before {date(current.observation_window.start)}.</Notice>}
           <Card
-            title={`${current.season}: worth, pay and verdict as of ${date(current.as_of)}`}
+            title={`${current.season}: pay and impact as of ${date(current.as_of)}`}
             subtitle={`${current.observation_window.label}: ${current.evidence.games} games, ${num(current.evidence.minutes, 0)} minutes (${date(current.observation_window.start)} – ${date(current.observation_window.end)})`}
           >
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
               <Stat
                 label="Paid"
-                value={current.salary.amount === null ? <span className="text-[18px] text-muted">Unavailable</span> : money(current.salary.amount)}
+                kind={current.salary.amount === null ? 'text' : 'number'}
+                value={current.salary.amount === null ? <span className="text-[18px] font-medium text-muted">Unavailable</span> : money(current.salary.amount)}
                 sub={current.salary.amount === null ? current.salary.reason : current.salary.basis_label}
                 tip="His salary for the same season, as reported by the source."
               />
@@ -240,12 +261,6 @@ export default function PlayerProfile() {
                 value={current.market ? money(current.market.estimate) : '—'}
                 sub={current.market ? `What players like him usually earn · ${likely(current.market.lo, current.market.hi)}` : 'Not available'}
                 tip={`${TYPICAL_TIP} ${current.market?.definition ?? ''}`}
-              />
-              <Stat
-                label="Verdict"
-                value={current.salary.amount === null ? <span className="text-[18px] text-muted">Needs a salary</span> : <Verdict wrap className="text-[20px]" worth={current.value.estimate} against={current.salary.amount} basis="pay" />}
-                sub={current.surplus.estimate === null ? current.surplus.reason : current.surplus.lo! < 0 && current.surplus.hi! > 0 ? 'Close call: the likely range includes paid about right' : 'Clear even at the edges of the likely range'}
-                tip="Underpaid when his play was worth more than his salary, overpaid when less. Small gaps are called about right because the estimates are not that precise."
               />
               <Stat
                 label="Impact on the court"
@@ -257,7 +272,7 @@ export default function PlayerProfile() {
           </Card>
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <Card title="Worth over the season" subtitle={hist.data?.note}>
+            <Card title="Worth over his career" subtitle={hist.data?.note}>
               {hist.isError && <ErrorState error={hist.error} onRetry={() => hist.refetch()} />}
               {hist.data && (hist.data.points.length ? <HistoryChart points={hist.data.points} highlightSeason={season} /> : <Empty title="No stored snapshots for this player" />)}
               {!hist.data && hist.isLoading && <Loading rows={4} />}

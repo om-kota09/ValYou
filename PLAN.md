@@ -113,3 +113,8 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
 - [x] A shared link unfurled as a bare title and iOS bookmarks showed a screenshot. The page now has
       Open Graph and Twitter card tags with absolute URLs filled in at build time, a 1200x630 preview
       image exported from `public/og.svg`, a touch icon and a plain robots.txt. Regression test: `e2e/flows.spec.ts`.
+- [x] On a phone the verdict sat two screens down under a 112 px initials circle, a past season
+      still read "Worth this season", and a deferred MLB contract with no salary read "Unavailable"
+      and "Paid this season; the rest is deferred" at once. The profile hero now shows worth, pay and
+      the verdict (in the sans face) above the fold with a 56 px avatar on phones, names the season
+      it shows, and the MLB pay copy checks for a missing salary first. Regression tests: `e2e/flows.spec.ts`, `e2e/wording.spec.ts`.

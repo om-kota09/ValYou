@@ -1,8 +1,9 @@
 import * as Tooltip from '@radix-ui/react-tooltip'
 import clsx from 'clsx'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Info, Loader2, Minus, RefreshCw } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { isValidElement, type ReactNode, useState } from 'react'
 import { ApiError } from '../lib/api'
+import { money } from '../lib/format'
 import { type Basis, TYPICAL, WORTH, verdict } from '../lib/words'
 
 export function Card({ title, subtitle, actions, children, className }: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
@@ -67,14 +68,21 @@ export function InfoTip({ text, label = 'More information' }: { text: ReactNode;
   )
 }
 
-export function Stat({ label, value, sub, tip, tone }: { label: string; value: ReactNode; sub?: ReactNode; tip?: ReactNode; tone?: 'pos' | 'neg' | 'neutral' }) {
+/**
+ * A labelled figure. kind 'number' sets the value in the mono face so digits line up; kind 'text'
+ * (a verdict or a word such as "n/a") stays in the sans face. Left out, a <Verdict> or a string
+ * with no digits counts as text and everything else as a number.
+ */
+export function Stat({ label, value, sub, tip, tone, kind }: { label: string; value: ReactNode; sub?: ReactNode; tip?: ReactNode; tone?: 'pos' | 'neg' | 'neutral'; kind?: 'number' | 'text' }) {
+  const guessed = (isValidElement(value) && value.type === Verdict) || (typeof value === 'string' && !/\d/.test(value)) ? 'text' : 'number'
+  const text = (kind ?? guessed) === 'text'
   return (
     <div className="min-w-0">
       <div className="label flex items-center gap-1">
         {label}
         {tip && <InfoTip text={tip} label={`About ${label}`} />}
       </div>
-      <div className={clsx('figure mt-1.5 text-[26px] font-medium leading-tight', tone === 'pos' && 'text-pos', tone === 'neg' && 'text-neg')}>{value}</div>
+      <div className={clsx('mt-1.5 leading-tight', text ? 'text-[22px] font-semibold tracking-[-0.02em]' : 'figure text-[26px] font-medium', tone === 'pos' && 'text-pos', tone === 'neg' && 'text-neg')}>{value}</div>
       {sub && <div className="tnum mt-1 text-[12.5px] leading-snug text-muted">{sub}</div>}
     </div>
   )
@@ -206,7 +214,8 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
   )
 }
 
-export function Avatar({ name, url, size = 44 }: { name: string; url?: string | null; size?: number }) {
+/** eager loads the photo at once and ahead of other images: for the one photo at the top of a profile. */
+export function Avatar({ name, url, size = 44, eager }: { name: string; url?: string | null; size?: number; eager?: boolean }) {
   const [failed, setFailed] = useState(false)
   if (!url || failed) return <Initials name={name} size={size} />
   return (
@@ -215,7 +224,8 @@ export function Avatar({ name, url, size = 44 }: { name: string; url?: string | 
       alt={name}
       width={size}
       height={size}
-      loading="lazy"
+      loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager ? 'high' : undefined}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className="shrink-0 rounded-full bg-surface-2 object-cover object-top"
@@ -244,6 +254,30 @@ export function Verdict({ worth, against, basis, short, wrap, className }: { wor
       <Icon size={14} aria-hidden className="shrink-0" />
       {short ? v.short : v.text}
     </span>
+  )
+}
+
+/** The pay line under the worth figure in a profile hero: what he was paid, or typical pay when his pay isn't known. */
+export function HeroPay({ pay, typical }: { pay: number | null; typical: number | null }) {
+  if (pay === null && typical === null) return null
+  return (
+    <div data-testid="hero-pay" className="mt-2 text-[14px] text-muted">
+      {pay !== null ? 'Paid ' : `${TYPICAL} `}
+      <span className={clsx('figure text-[18px] font-medium', pay !== null ? 'text-chart-3' : 'text-text')}>{money(pay ?? typical)}</span>
+    </div>
+  )
+}
+
+/** The verdict in a profile hero, in words, on its own line, with how firm it is underneath. */
+export function HeroVerdict({ worth, pay, typical, sub }: { worth: number | null; pay: number | null; typical: number | null; sub?: ReactNode }) {
+  if (worth === null || (pay === null && typical === null)) return null
+  return (
+    <div className="mt-4">
+      <div data-testid="hero-verdict" className="text-[22px] leading-tight font-semibold tracking-[-0.02em]">
+        <Verdict wrap className="font-semibold" worth={worth} against={pay ?? typical} basis={pay !== null ? 'pay' : 'typical'} />
+      </div>
+      {sub && <div className="mt-1 text-[12.5px] leading-snug text-muted">{sub}</div>}
+    </div>
   )
 }
 
