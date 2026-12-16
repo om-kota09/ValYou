@@ -66,3 +66,9 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
       (`valyou/api/search.py`): whole name, then prefix, then word prefix, then substring, recent
       players first, with accents and punctuation folded. Regression tests: `tests/test_search.py`.
 
+
+## Design pass (December 15)
+
+- [x] Overview tables clipped their verdicts on 1280-1440px laptops ("Underpaid by $60"). Verdicts
+      are now short, ranges compact, long names wrap, and every table uses the house style with
+      money in the mono face. Regression tests: `e2e/layout.spec.ts`, `e2e/a11y.spec.ts`.

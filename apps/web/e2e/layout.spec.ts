@@ -81,3 +81,38 @@ test('the first profiles in each league fit at 320px', async ({ page, request })
   }
   expect(wide).toEqual([])
 })
+
+// A table must never clip its own cells: the overview tables sit in half-width cards on a laptop,
+// and a clipped verdict ("Underpaid by $60") misstates the figure. The first underpaid row is
+// served with a long name and the salary warning, the widest row a real season can produce.
+test('overview tables fit their cards on 1280 and 1440 px laptops', async ({ page }) => {
+  await page.route('**/api/v1/overview*', async (route) => {
+    const res = await route.fetch()
+    const body = await res.json()
+    if (body.favorable?.[0]) body.favorable[0] = { ...body.favorable[0], name: LONG, salary_quality_flag: 'repeated_salary' }
+    await route.fulfill({ response: res, json: body })
+  })
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/nba')
+    await expect(page.getByRole('link', { name: LONG }).first()).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    const clipped = await page.locator('main .table-wrap').evaluateAll((els) =>
+      els.map((el, i) => ({ i, extra: el.scrollWidth - el.clientWidth })).filter((t) => t.extra > 1),
+    )
+    expect(clipped, `${viewport.width}px`).toEqual([])
+    const firstVerdict = page.locator('main table:has(caption:text-matches("Most underpaid|above typical")) tbody tr').first().locator('td').last()
+    await expect(firstVerdict).toHaveText(/^(Underpaid|Overpaid) \$|About right|typical/)
+    await expect(firstVerdict).not.toHaveText(/ by \$|Worth .* (more|less) than typical/)
+  }
+})
+
+test('money in the NBA players list is set in the mono face', async ({ page }) => {
+  await page.goto('/nba/players')
+  const worth = page.locator('main table.data tbody tr').first().locator('td').nth(1)
+  await expect(worth).toHaveText(/\$/)
+  expect(await worth.evaluate((el) => getComputedStyle(el).fontFamily)).toContain('Mono')
+})

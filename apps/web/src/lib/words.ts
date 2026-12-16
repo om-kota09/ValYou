@@ -11,6 +11,9 @@ export const TYPICAL = 'Typical pay'
 export const WORTH_TIP = 'What his play was worth this season, in dollars: what teams actually spent on players, split by how much each player helped his team.'
 export const TYPICAL_TIP = 'What players with a similar track record, age and role usually earn. It is an estimate, not a contract.'
 
+export const RANGE_TIP = 'The smaller figures under each worth are its likely range: 8 times in 10, his true worth falls between them.'
+export const FLAG_TIP = 'The source lists the same salary as last season, which may be a copying error'
+
 export type Basis = 'pay' | 'typical'
 export type VerdictTone = 'pos' | 'neg' | 'neutral'
 

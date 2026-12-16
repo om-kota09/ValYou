@@ -95,23 +95,29 @@ export default function Offseason() {
           {d.items.length === 0 ? (
             <Empty title="No moves">No moves match these filters.</Empty>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="table">
+            <div className="table-wrap" tabIndex={0}>
+              <table className="data">
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Player</th>
-                    <th>Move</th>
-                    <th className="text-right">{d.previous_season} value</th>
-                    <th className="text-right">{d.previous_season} salary</th>
-                    <th className="text-right">{d.season} salary</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Player</th>
+                    <th scope="col">Move</th>
+                    <th scope="col" className="r">
+                      {d.previous_season} value
+                    </th>
+                    <th scope="col" className="r">
+                      {d.previous_season} salary
+                    </th>
+                    <th scope="col" className="r">
+                      {d.season} salary
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {d.items.map((m, i) => (
                     <tr key={`${m.player_name}-${m.kind}-${m.date}-${i}`}>
-                      <td className="whitespace-nowrap text-muted">{m.date ? date(m.date) : '—'}</td>
-                      <td className="whitespace-nowrap">
+                      <td className="text-muted">{m.date ? date(m.date) : '—'}</td>
+                      <td>
                         <span className="mr-2 inline-block align-middle">
                           <Avatar name={m.player_name} url={m.photo_url} size={26} />
                         </span>
@@ -123,10 +129,10 @@ export default function Offseason() {
                           <span className="font-medium">{m.player_name}</span>
                         )}
                       </td>
-                      <td className="min-w-[220px]">{moveText(m)}</td>
-                      <td className="tnum text-right">{money(m.prev_value)}</td>
-                      <td className="tnum text-right">{money(m.prev_salary)}</td>
-                      <td className="tnum text-right">
+                      <td className="min-w-[220px] whitespace-normal">{moveText(m)}</td>
+                      <td className="r figure">{money(m.prev_value)}</td>
+                      <td className="r figure">{money(m.prev_salary)}</td>
+                      <td className="r figure">
                         {money(m.next_salary)}
                         {m.next_option && (
                           <span className="ml-1">
@@ -143,32 +149,40 @@ export default function Offseason() {
         </Card>
 
         <Card title="Net value moved" subtitle={`Estimated ${d.previous_season} value of players gained minus players sent away (trades and signings of valued players)`}>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Team</th>
-                <th className="text-right">In</th>
-                <th className="text-right">Out</th>
-                <th className="text-right">Net</th>
-              </tr>
-            </thead>
-            <tbody>
-              {teams.map((t) => (
-                <tr key={t.team}>
-                  <td>
-                    <button className="hover:underline" onClick={() => set({ team: t.team })}>
-                      {t.team}
-                    </button>
-                  </td>
-                  <td className="tnum text-right">{money(t.value_in)}</td>
-                  <td className="tnum text-right">{money(t.value_out)}</td>
-                  <td className="text-right">
-                    <Delta value={t.net_value} format={(v) => money(v, { signed: true })} />
-                  </td>
+          <div className="table-wrap" tabIndex={0}>
+            <table className="data">
+              <thead>
+                <tr>
+                  <th scope="col">Team</th>
+                  <th scope="col" className="r">
+                    In
+                  </th>
+                  <th scope="col" className="r">
+                    Out
+                  </th>
+                  <th scope="col" className="r">
+                    Net
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {teams.map((t) => (
+                  <tr key={t.team}>
+                    <td>
+                      <button className="hover:underline" onClick={() => set({ team: t.team })}>
+                        {t.team}
+                      </button>
+                    </td>
+                    <td className="r figure">{money(t.value_in)}</td>
+                    <td className="r figure">{money(t.value_out)}</td>
+                    <td className="r figure">
+                      <Delta value={t.net_value} format={(v) => money(v, { signed: true })} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       </div>
 

@@ -168,17 +168,17 @@ export default function Players() {
                           </span>
                         )}
                       </td>
-                      <td className="r font-medium">{money(r.value)}</td>
+                      <td className="r figure font-medium">{money(r.value)}</td>
                       {d.salary_available && (
                         <>
-                          <td className="r">
+                          <td className="r figure">
                             {r.salary === null ? <span className="text-muted" title="No salary record for this player-season">n/a</span> : money(r.salary)}
                             {r.salary_quality_flag && <span title="The source lists the same salary as last season, which may be a copying error" className="ml-1 text-warn">*</span>}
                           </td>
                           <td className="r">{r.salary === null ? <span className="text-muted">n/a</span> : <Verdict short worth={r.value} against={r.salary} basis="pay" />}</td>
                         </>
                       )}
-                      <td className="r">{money(r.market_estimate)}</td>
+                      <td className="r figure">{money(r.market_estimate)}</td>
                       {!d.salary_available && (
                         <td className="r" title="His worth against what players like him usually earn (salaries for this season aren't known yet)">
                           <Verdict short worth={r.value} against={r.market_estimate} basis="typical" />

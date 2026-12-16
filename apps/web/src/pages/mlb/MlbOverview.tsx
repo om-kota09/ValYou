@@ -5,7 +5,7 @@ import { CartesianGrid, ReferenceLine, ResponsiveContainer, Scatter, ScatterChar
 import { ChartTip } from '../../components/charts'
 import { PlayerSearch } from '../../components/PlayerSearch'
 import { Card, Empty, ErrorState, HowToRead, InfoTip, Kpi, Loading, Notice, PageHeader, Verdict } from '../../components/ui'
-import { TYPICAL, TYPICAL_TIP, WORTH, WORTH_TIP, likely, verdict } from '../../lib/words'
+import { RANGE_TIP, TYPICAL, TYPICAL_TIP, WORTH, WORTH_TIP, likely, verdict } from '../../lib/words'
 import { apiGet } from '../../lib/api'
 import { AXIS_TICK } from '../../lib/chartStyle'
 import { money, num } from '../../lib/format'
@@ -36,7 +36,10 @@ function GapTable({ rows, bySalary }: { rows: MlbRow[]; bySalary: boolean }) {
               {bySalary ? 'Paid' : TYPICAL}
             </th>
             <th scope="col" className="r">
-              {WORTH}
+              <span className="inline-flex items-center gap-1">
+                {WORTH}
+                <InfoTip text={RANGE_TIP} label="About the likely range" />
+              </span>
             </th>
             <th scope="col" className="r">
               Verdict
@@ -46,7 +49,7 @@ function GapTable({ rows, bySalary }: { rows: MlbRow[]; bySalary: boolean }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.id}>
-              <td>
+              <td className="min-w-[9rem] whitespace-normal [overflow-wrap:anywhere]">
                 <Link className="link font-medium" to={`/mlb/players/${r.id}`}>
                   {r.name}
                 </Link>
@@ -57,10 +60,12 @@ function GapTable({ rows, bySalary }: { rows: MlbRow[]; bySalary: boolean }) {
               <td className="r figure">{money(payOf(r, bySalary))}</td>
               <td className="r figure">
                 {money(r.value)}
-                <div className="font-sans text-[11.5px] text-faint">{likely(r.value_lo, r.value_hi)}</div>
+                <div className="text-[11.5px] text-muted">
+                  {money(r.value_lo)}–{money(r.value_hi)}
+                </div>
               </td>
               <td className="r text-[13px]">
-                <Verdict worth={r.value} against={payOf(r, bySalary)} basis={bySalary ? 'pay' : 'typical'} />
+                <Verdict short worth={r.value} against={payOf(r, bySalary)} basis={bySalary ? 'pay' : 'typical'} />
               </td>
             </tr>
           ))}
@@ -139,10 +144,11 @@ export default function MlbOverview() {
           )}
           <div className="enter-3 grid grid-cols-1 border-y border-border sm:grid-cols-2 xl:grid-cols-4">
             <Kpi label="Total pay being split" sub={d.salary_known ? `across ${num(d.valued_with_salary, 0)} players with a salary` : `using ${d.last_salary_season} pay levels`}>
-              {money(d.valued_budget)}
+              <span className="figure">{money(d.valued_budget)}</span>
             </Kpi>
             <Kpi label={bySalary ? 'Underpaid players' : 'Worth more than typical'} sub={`of ${d.scatter.length} compared`}>
-              {above.length} <span className="text-[14px] text-muted">players</span>
+              <span className="figure">{above.length}</span>
+              <span className="text-[14px] text-muted"> players</span>
             </Kpi>
             <Kpi label={bySalary ? 'Most underpaid' : 'Furthest above typical'} sub={d.favorable[0] ? <Verdict worth={d.favorable[0].value} against={payOf(d.favorable[0], bySalary)} basis={basis} /> : undefined}>
               {d.favorable[0] ? (
@@ -235,7 +241,16 @@ export default function MlbOverview() {
                         {d.salary_known ? 'Paid' : 'Budget'}
                       </th>
                       <th scope="col" className="r">
-                        <span title="Runs added per plate appearance (per batter faced for pitchers): the position's average, then the level of a typical backup">Runs per PA: avg · backup</span>
+                        <span className="inline-flex items-center gap-1">
+                          Average
+                          <InfoTip text="Runs added per plate appearance (per batter faced for pitchers) by the position's average player." label="About the average" />
+                        </span>
+                      </th>
+                      <th scope="col" className="r">
+                        <span className="inline-flex items-center gap-1">
+                          Backup level
+                          <InfoTip text="Runs added per plate appearance (per batter faced for pitchers) by a typical backup at the position. Worth is counted from this level up." label="About the backup level" />
+                        </span>
                       </th>
                     </tr>
                   </thead>
@@ -245,9 +260,8 @@ export default function MlbOverview() {
                         <td className="font-medium">{JOB_LABEL[p.position] ?? p.position}</td>
                         <td className="r figure">{p.pool}</td>
                         <td className="r figure">{money(p.budget)}</td>
-                        <td className="r figure">
-                          {num(p.mean_runs_per_pa, 3, { signed: true })} · {num(p.replacement_runs_per_pa, 3, { signed: true })}
-                        </td>
+                        <td className="r figure">{num(p.mean_runs_per_pa, 3, { signed: true })}</td>
+                        <td className="r figure">{num(p.replacement_runs_per_pa, 3, { signed: true })}</td>
                       </tr>
                     ))}
                   </tbody>

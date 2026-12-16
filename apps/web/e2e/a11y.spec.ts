@@ -70,3 +70,31 @@ test('no serious accessibility violations on an MLB player profile', async ({ pa
   await expect(page.getByText(/Season by season/)).toBeVisible()
   expect(await seriousViolations(page)).toEqual([])
 })
+
+// Every table uses the house style (table.data): headers, padding and row dividers. A bare
+// className="table" turns into Tailwind's display:table and renders with none of them.
+test('every table on the main pages uses the house table style', async ({ page }) => {
+  test.setTimeout(PAGES.length * 20_000)
+  const bare: string[] = []
+  for (const path of PAGES) {
+    await page.goto(path)
+    await expect(page.locator('main h1').first()).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    const n = await page.locator('main table:not(.data)').count()
+    if (n > 0) bare.push(`${path}: ${n} table(s) without .data`)
+  }
+  expect(bare).toEqual([])
+})
+
+// The position table gives the average and the backup level their own columns, so each column
+// holds one number and reads correctly in a screen reader.
+for (const league of ['nfl', 'mlb'] as const) {
+  test(`the ${league.toUpperCase()} pay-by-position table has separate Average and Backup level columns`, async ({ page, request }) => {
+    const meta = await (await request.get(`/api/v1/${league}/meta`)).json()
+    test.skip(!meta.available, `no ${league.toUpperCase()} build on this server`)
+    await page.goto(`/${league}`)
+    const table = page.locator('main table.data').filter({ has: page.getByRole('columnheader', { name: /^Players$/ }) }).first()
+    await expect(table.getByRole('columnheader', { name: /^Average/ })).toBeVisible()
+    await expect(table.getByRole('columnheader', { name: /^Backup level/ })).toBeVisible()
+  })
+}

@@ -5,7 +5,7 @@ import { CartesianGrid, ReferenceLine, ResponsiveContainer, Scatter, ScatterChar
 import { ChartTip } from '../../components/charts'
 import { PlayerSearch } from '../../components/PlayerSearch'
 import { Card, Empty, ErrorState, HowToRead, InfoTip, Kpi, Loading, Notice, PageHeader, Verdict } from '../../components/ui'
-import { WORTH, WORTH_TIP, likely, verdict } from '../../lib/words'
+import { RANGE_TIP, WORTH, WORTH_TIP, likely, verdict } from '../../lib/words'
 import { apiGet } from '../../lib/api'
 import { AXIS_TICK } from '../../lib/chartStyle'
 import { money, num } from '../../lib/format'
@@ -31,7 +31,10 @@ function SurplusTable({ rows }: { rows: NflRow[] }) {
               Paid (cap hit)
             </th>
             <th scope="col" className="r">
-              {WORTH}
+              <span className="inline-flex items-center gap-1">
+                {WORTH}
+                <InfoTip text={RANGE_TIP} label="About the likely range" />
+              </span>
             </th>
             <th scope="col" className="r">
               Verdict
@@ -41,7 +44,7 @@ function SurplusTable({ rows }: { rows: NflRow[] }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.id}>
-              <td>
+              <td className="min-w-[9rem] whitespace-normal [overflow-wrap:anywhere]">
                 <Link className="link font-medium" to={`/nfl/players/${r.id}`}>
                   {r.name}
                 </Link>
@@ -52,10 +55,12 @@ function SurplusTable({ rows }: { rows: NflRow[] }) {
               <td className="r figure">{money(r.cap_number)}</td>
               <td className="r figure">
                 {money(r.value)}
-                <div className="font-sans text-[11.5px] text-faint">{likely(r.value_lo, r.value_hi)}</div>
+                <div className="text-[11.5px] text-muted">
+                  {money(r.value_lo)}–{money(r.value_hi)}
+                </div>
               </td>
               <td className="r text-[13px]">
-                <Verdict worth={r.value} against={r.cap_number} basis="pay" />
+                <Verdict short worth={r.value} against={r.cap_number} basis="pay" />
               </td>
             </tr>
           ))}
@@ -126,10 +131,11 @@ export default function NflOverview() {
           {d.in_progress && <Notice tone="info">The {d.season} season is still going. Worth is projected to a full {d.season >= 2021 ? 17 : 16}-game season from each player&apos;s play so far.</Notice>}
           <div className="enter-3 grid grid-cols-1 border-y border-border sm:grid-cols-2 xl:grid-cols-4">
             <Kpi label="Total pay being split" sub={`across ${d.valued_with_cap} QBs, RBs, WRs and TEs`}>
-              {money(d.valued_budget)}
+              <span className="figure">{money(d.valued_budget)}</span>
             </Kpi>
             <Kpi label="Underpaid players" sub={`of ${d.valued_with_cap} valued players`}>
-              {above.length} <span className="text-[14px] text-muted">players</span>
+              <span className="figure">{above.length}</span>
+              <span className="text-[14px] text-muted"> players</span>
             </Kpi>
             <Kpi label="Most underpaid" sub={d.favorable[0] ? <Verdict worth={d.favorable[0].value} against={d.favorable[0].cap_number} basis="pay" /> : undefined}>
               {d.favorable[0] ? (
@@ -220,7 +226,16 @@ export default function NflOverview() {
                         Paid
                       </th>
                       <th scope="col" className="r">
-                        <span title="Expected points added per play: the position's average, then the level of a typical backup">Points added per play: avg · backup</span>
+                        <span className="inline-flex items-center gap-1">
+                          Average
+                          <InfoTip text="Expected points added per play by the position's average player." label="About the average" />
+                        </span>
+                      </th>
+                      <th scope="col" className="r">
+                        <span className="inline-flex items-center gap-1">
+                          Backup level
+                          <InfoTip text="Expected points added per play by a typical backup at the position. Worth is counted from this level up." label="About the backup level" />
+                        </span>
                       </th>
                     </tr>
                   </thead>
@@ -230,9 +245,8 @@ export default function NflOverview() {
                         <td className="font-medium">{p.position}</td>
                         <td className="r figure">{p.pool}</td>
                         <td className="r figure">{money(p.budget)}</td>
-                        <td className="r figure">
-                          {num(p.mean_epa_per_play, 3, { signed: true })} · {num(p.replacement_epa_per_play, 3, { signed: true })}
-                        </td>
+                        <td className="r figure">{num(p.mean_epa_per_play, 3, { signed: true })}</td>
+                        <td className="r figure">{num(p.replacement_epa_per_play, 3, { signed: true })}</td>
                       </tr>
                     ))}
                   </tbody>

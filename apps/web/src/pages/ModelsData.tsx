@@ -402,19 +402,19 @@ export default function ModelsData() {
               </>
             )}
           </div>
-          <div className="overflow-x-auto">
-            <table className="table">
+          <div className="table-wrap" tabIndex={0}>
+            <table className="data">
               <thead>
                 <tr>
-                  <th>Source</th>
-                  <th>Last retrieved</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Last retrieved</th>
                 </tr>
               </thead>
               <tbody>
                 {meta.data.freshness.sources.map((s) => (
                   <tr key={s.source}>
-                    <td>{s.title}</td>
-                    <td className="whitespace-nowrap">{s.retrieved_at ? date(s.retrieved_at) : '—'}</td>
+                    <td className="whitespace-normal">{s.title}</td>
+                    <td>{s.retrieved_at ? date(s.retrieved_at) : '—'}</td>
                   </tr>
                 ))}
               </tbody>

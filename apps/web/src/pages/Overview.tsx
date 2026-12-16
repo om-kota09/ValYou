@@ -7,10 +7,10 @@ import { PlayerSearch } from '../components/PlayerSearch'
 import { SeasonPicker } from '../components/SeasonPicker'
 import { ChartTip } from '../components/charts'
 import { AXIS_TICK } from '../lib/chartStyle'
-import { Badge, Card, Delta, Empty, ErrorState, HowToRead, InfoTip, Kpi, Loading, Notice, PageHeader, Verdict } from '../components/ui'
+import { Card, Delta, Empty, ErrorState, HowToRead, InfoTip, Kpi, Loading, Notice, PageHeader, Verdict } from '../components/ui'
 import { apiGet } from '../lib/api'
 import { date, money } from '../lib/format'
-import { TYPICAL, TYPICAL_TIP, WORTH, WORTH_TIP, likely, verdict } from '../lib/words'
+import { FLAG_TIP, RANGE_TIP, TYPICAL, TYPICAL_TIP, WORTH, WORTH_TIP, likely, verdict } from '../lib/words'
 
 interface Row {
   player_id: number
@@ -63,7 +63,10 @@ function ContractTable({ rows, caption, basis }: { rows: Row[]; caption: string;
               {bySalary ? 'Paid' : TYPICAL}
             </th>
             <th scope="col" className="r">
-              {WORTH}
+              <span className="inline-flex items-center gap-1">
+                {WORTH}
+                <InfoTip text={RANGE_TIP} label="About the likely range" />
+              </span>
             </th>
             <th scope="col" className="r">
               Verdict
@@ -74,26 +77,29 @@ function ContractTable({ rows, caption, basis }: { rows: Row[]; caption: string;
           {rows.map((r, i) => (
             <tr key={r.player_id}>
               <td className="r font-mono text-[12px] text-faint">{i + 1}</td>
-              <td>
+              <td className="min-w-[9rem] whitespace-normal [overflow-wrap:anywhere]">
                 <Link className="link font-medium" to={`/nba/players/${r.player_id}`}>
                   {r.name}
                 </Link>
-                <div className="flex items-center gap-1.5 text-[12px] text-muted">
-                  {r.team}
-                  {r.salary_quality_flag && (
-                    <Badge tone="warn" title="The source lists the same salary as last season, which may be a copying error">
-                      salary may be wrong
-                    </Badge>
-                  )}
+                <div className="text-[12px] text-muted">{r.team}</div>
+              </td>
+              <td className="r figure text-[13px]">
+                {money(bySalary ? r.salary : r.market_estimate)}
+                {bySalary && r.salary_quality_flag && (
+                  <span title={FLAG_TIP} className="ml-1 text-warn">
+                    <span aria-hidden>*</span>
+                    <span className="sr-only">{FLAG_TIP}</span>
+                  </span>
+                )}
+              </td>
+              <td className="r figure text-[13px]">
+                {money(r.value)}
+                <div className="text-[11.5px] text-muted">
+                  {money(r.value_lo)}–{money(r.value_hi)}
                 </div>
               </td>
-              <td className="r font-mono text-[13px]">{money(bySalary ? r.salary : r.market_estimate)}</td>
-              <td className="r font-mono text-[13px]">
-                {money(r.value)}
-                <div className="font-sans text-[11.5px] text-faint">{likely(r.value_lo, r.value_hi)}</div>
-              </td>
               <td className="r text-[13px]">
-                <Verdict worth={r.value} against={bySalary ? r.salary : r.market_estimate} basis={bySalary ? 'pay' : 'typical'} />
+                <Verdict short worth={r.value} against={bySalary ? r.salary : r.market_estimate} basis={bySalary ? 'pay' : 'typical'} />
               </td>
             </tr>
           ))}

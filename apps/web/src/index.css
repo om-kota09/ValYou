@@ -116,7 +116,9 @@ table,
   font-variant-numeric: tabular-nums;
 }
 
-/* Large figures use the mono face so columns of dollars line up digit for digit. */
+/* Large figures use the mono face so columns of dollars line up digit for digit. In tables, every
+   money cell (worth, pay, typical pay, ranges) gets .figure; names, verdict words and headers stay
+   in the sans face. */
 .figure {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
