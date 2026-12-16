@@ -179,7 +179,7 @@ You need Python 3.11, [uv](https://docs.astral.sh/uv/) and Node 22. On Windows w
 ```bash
 make setup        # backend and web dependencies
 make bootstrap    # download data, train models, build snapshots (about 10 minutes)
-make api          # API on http://127.0.0.1:8000
+make api          # API on http://127.0.0.1:8000, docs at /api/v1/docs
 make worker       # background jobs, needed for Scenario Lab
 make web          # app on http://localhost:5173
 ```

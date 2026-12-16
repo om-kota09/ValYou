@@ -102,3 +102,7 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
       Player · ValYou", and screen readers heard nothing on a page change. New pages now open at
       the top with focus on the content while Back keeps the place, a polite status line reads the
       new title, and profiles and Compare name their players in the tab. Regression test: `e2e/flows.spec.ts`.
+- [x] No page linked to the source code or an API reference, and the footer showed an unexplained
+      "data 42f9..." hash. Every footer now links to the source, the API docs (now served at
+      /api/v1/docs, admin routes hidden) and "How it works", the credit names link to their
+      sources, and the hash moved to hover text. Regression tests: `backend/tests/test_api.py`, `e2e/flows.spec.ts`.

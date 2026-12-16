@@ -25,6 +25,17 @@ log = logging.getLogger("valyou.api")
 
 API_PREFIX = "/api/v1"
 
+# One line per section of the API docs at /api/v1/docs.
+_TAGS = {
+    "status": "Health checks and the site meta: data mode, seasons and freshness.",
+    "nba players": "NBA player search, profiles, valuations, history and comparisons.",
+    "nba league": "NBA league overview, teams and off-season moves.",
+    "nba models": "NBA model runs, metrics and data coverage.",
+    "jobs": "Scenario Lab simulations and the status of background jobs.",
+    "nfl": "NFL meta, player lists and profiles.",
+    "mlb": "MLB meta, player lists and profiles.",
+}
+
 
 @asynccontextmanager
 async def _lifespan(_: FastAPI):
@@ -40,6 +51,11 @@ def create_app() -> FastAPI:
         version=__version__,
         description="NBA, NFL and MLB player valuation. Estimates, not ground truth.",
         lifespan=_lifespan,
+        # Under the /api/v1 prefix, so the same proxy that serves the API serves its docs too.
+        docs_url=f"{API_PREFIX}/docs",
+        openapi_url=f"{API_PREFIX}/openapi.json",
+        redoc_url=None,
+        openapi_tags=[{"name": name, "description": text} for name, text in _TAGS.items()],
     )
     app.add_middleware(
         CORSMiddleware,
@@ -62,8 +78,20 @@ def create_app() -> FastAPI:
             status_code=500, content={"detail": "Internal error. See server logs.", "code": "internal"}
         )
 
-    for module in (status, players, league, jobs, models_data, admin, nfl, mlb):
-        app.include_router(module.router, prefix=API_PREFIX)
+    for module, tag in (
+        (status, "status"),
+        (players, "nba players"),
+        (league, "nba league"),
+        (jobs, "jobs"),
+        (models_data, "nba models"),
+        (nfl, "nfl"),
+        (mlb, "mlb"),
+    ):
+        # nfl and mlb already tag themselves; adding the tag again would list their routes twice.
+        tags = None if module.router.tags else [tag]
+        app.include_router(module.router, prefix=API_PREFIX, tags=tags)
+    # The token-protected admin routes work as before but stay out of the public schema.
+    app.include_router(admin.router, prefix=API_PREFIX, include_in_schema=False)
     return app
 
 

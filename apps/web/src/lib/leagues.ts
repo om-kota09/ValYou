@@ -10,12 +10,15 @@ export interface NavItem {
   show?: (meta: Meta) => boolean
 }
 
+/** A piece of the footer's data credit: plain text, or a source name that links to the source. */
+export type CreditPart = string | { text: string; href: string }
+
 export interface League {
   key: LeagueKey
   label: string
   base: string
   nav: NavItem[]
-  credit: string
+  credit: CreditPart[]
 }
 
 export const LEAGUES: League[] = [
@@ -31,7 +34,16 @@ export const LEAGUES: League[] = [
       { to: '/nba/scenario', label: 'Scenario Lab' },
       { to: '/nba/models', label: 'Models & Data' },
     ],
-    credit: 'Box scores via NocturneBear and Kaggle · RAPTOR by FiveThirtyEight (CC BY 4.0) · photos from Wikimedia Commons',
+    credit: [
+      'Box scores via ',
+      { text: 'NocturneBear', href: 'https://github.com/NocturneBear/NBA-Data-2010-2024' },
+      ' and ',
+      { text: 'Kaggle', href: 'https://www.kaggle.com/datasets/eoinamoore/historical-nba-data-and-player-box-scores' },
+      ' · RAPTOR by ',
+      { text: 'FiveThirtyEight', href: 'https://github.com/fivethirtyeight/data/tree/master/nba-raptor' },
+      ' (CC BY 4.0) · photos from ',
+      { text: 'Wikimedia Commons', href: 'https://commons.wikimedia.org' },
+    ],
   },
   {
     key: 'nfl',
@@ -42,7 +54,12 @@ export const LEAGUES: League[] = [
       { to: '/nfl/players', label: 'Players' },
       { to: '/nfl/models', label: 'Models & Data' },
     ],
-    credit: 'Play data via nflverse (CC BY 4.0) · contracts and cap hits via OverTheCap',
+    credit: [
+      'Play data via ',
+      { text: 'nflverse', href: 'https://github.com/nflverse/nflverse-data' },
+      ' (CC BY 4.0) · contracts and cap hits via ',
+      { text: 'OverTheCap', href: 'https://overthecap.com' },
+    ],
   },
   {
     key: 'mlb',
@@ -53,7 +70,14 @@ export const LEAGUES: League[] = [
       { to: '/mlb/players', label: 'Players' },
       { to: '/mlb/models', label: 'Models & Data' },
     ],
-    credit: 'The information used here was obtained free of charge from and is copyrighted by Retrosheet · ids from the Chadwick register (ODC-By) · salaries via Spotrac',
+    credit: [
+      'The information used here was obtained free of charge from and is copyrighted by ',
+      { text: 'Retrosheet', href: 'https://www.retrosheet.org' },
+      ' · ids from the ',
+      { text: 'Chadwick register', href: 'https://github.com/chadwickbureau/register' },
+      ' (ODC-By) · salaries via ',
+      { text: 'Spotrac', href: 'https://www.spotrac.com' },
+    ],
   },
 ]
 

@@ -10,6 +10,11 @@ import { useNflMeta } from '../lib/nfl'
 import { PlayerSearch } from './PlayerSearch'
 import { LiveStatus } from './ui'
 
+const REPO_URL = 'https://github.com/om-kota09/ValYou'
+
+/** Hover text for the data hash, which stays out of the visible footer. */
+const versionTitle = (v: string | null | undefined) => (v ? `Data version ${v}` : undefined)
+
 function LeagueSwitch({ current }: { current: LeagueKey | null }) {
   return (
     <div role="group" aria-label="League" className="flex items-center rounded-md border border-border p-0.5 text-[12.5px] font-medium">
@@ -173,7 +178,7 @@ export function Layout({ children, title }: { children: ReactNode; title: string
         {children}
       </main>
       <footer className="border-t border-border">
-        <div className="page flex flex-col gap-3 py-6 text-[12.5px] text-muted md:flex-row md:items-center md:justify-between">
+        <div className="page flex flex-col gap-3 pt-6 text-[12.5px] text-muted md:flex-row md:items-center md:justify-between">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {league === 'nfl' && nflMeta.data?.available && (
               <>
@@ -184,10 +189,7 @@ export function Layout({ children, title }: { children: ReactNode; title: string
                 <span>
                   {nflMeta.data.latest_season} through week {nflMeta.data.latest_week}
                 </span>
-                <span>Built {date(nflMeta.data.built_at)}</span>
-                <span className="font-mono text-[11.5px]" title="Hash of every source file in this build">
-                  data {nflMeta.data.data_version}
-                </span>
+                <span title={versionTitle(nflMeta.data.data_version)}>Built {date(nflMeta.data.built_at)}</span>
               </>
             )}
             {league === 'mlb' && mlbMeta.data?.available && (
@@ -198,10 +200,7 @@ export function Layout({ children, title }: { children: ReactNode; title: string
                 </span>
                 <span>Seasons through {mlbMeta.data.latest_season}</span>
                 <span>Salaries through {mlbMeta.data.last_salary_season}</span>
-                <span>Built {date(mlbMeta.data.built_at)}</span>
-                <span className="font-mono text-[11.5px]" title="Hash of every source file in this build">
-                  data {mlbMeta.data.data_version}
-                </span>
+                <span title={versionTitle(mlbMeta.data.data_version)}>Built {date(mlbMeta.data.built_at)}</span>
               </>
             )}
             {league === 'nba' && m && (
@@ -210,23 +209,50 @@ export function Layout({ children, title }: { children: ReactNode; title: string
                   <span className={clsx('h-1.5 w-1.5 rounded-full', m.data_mode === 'demo' ? 'bg-warn' : 'bg-pos')} aria-hidden />
                   {m.data_mode_label}
                 </span>
-                <span>Games through {date(m.latest_game_date)}</span>
+                <span title={m.last_ingestion ? undefined : versionTitle(m.data_version)}>Games through {date(m.latest_game_date)}</span>
                 {m.freshness?.latest_move_date && (
                   <span>
                     {m.freshness.upcoming_season} moves through {date(m.freshness.latest_move_date)}
                   </span>
                 )}
-                {m.last_ingestion && <span>Data refreshed {date(m.last_ingestion.finished_at)}</span>}
-                <span className="font-mono text-[11.5px]" title="Hash of every source file in this build">
-                  data {m.data_version}
-                </span>
+                {m.last_ingestion && <span title={versionTitle(m.data_version)}>Data refreshed {date(m.last_ingestion.finished_at)}</span>}
               </>
             )}
             {league === 'nba' && meta.isError && <span className="text-neg">API unreachable</span>}
           </div>
           <div>
-            {lg ? lg.credit : 'Valuations for the NBA, NFL and MLB from public play-by-play, box scores and reported pay'}
+            {lg
+              ? lg.credit.map((part) =>
+                  typeof part === 'string' ? (
+                    part
+                  ) : (
+                    <a key={part.href} className="link" href={part.href} target="_blank" rel="noreferrer">
+                      {part.text}
+                    </a>
+                  ),
+                )
+              : 'Valuations for the NBA, NFL and MLB from public play-by-play, box scores and reported pay'}
           </div>
+        </div>
+        <div className="page flex flex-wrap items-center gap-x-4 gap-y-1 pb-6 pt-3 text-[12.5px] text-muted">
+          <a className="link" href={REPO_URL}>
+            Source code
+          </a>
+          <a className="link" href="/api/v1/docs">
+            API
+          </a>
+          {lg ? (
+            <Link className="link" to={`${lg.base}/models`}>
+              How it works
+            </Link>
+          ) : (
+            <a className="link" href={`${REPO_URL}/blob/main/docs/methodology.md`}>
+              How it works
+            </a>
+          )}
+          <a className="link" href={`${REPO_URL}/blob/main/LICENSE`}>
+            MIT license
+          </a>
         </div>
       </footer>
     </div>

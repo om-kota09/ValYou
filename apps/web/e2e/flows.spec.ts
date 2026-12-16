@@ -339,3 +339,13 @@ test('typing in the Players name filter keeps focus and the scroll position', as
   await expect(input).toBeFocused()
   expect(await page.evaluate(() => scrollY)).toBe(before)
 })
+
+test('every page footer links to the source code, the API docs and the method', async ({ page }) => {
+  for (const path of ['/', '/nba', '/nba/nope']) {
+    await page.goto(path)
+    const footer = page.getByRole('contentinfo')
+    await expect(footer.locator('a[href*="github.com/om-kota09/ValYou"]').first()).toBeVisible()
+    await expect(footer.getByRole('link', { name: /^API$/ })).toHaveAttribute('href', '/api/v1/docs')
+    if (path === '/nba') await expect(footer.locator('a[href="/nba/models"]')).toBeVisible()
+  }
+})

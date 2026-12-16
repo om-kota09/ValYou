@@ -87,6 +87,18 @@ def test_bad_inputs_are_rejected_cleanly(client):
     assert client.get(f"{API}/comparisons", params={"ids": "1"}).status_code == 422
 
 
+def test_api_docs_are_served_under_the_proxied_prefix_without_admin_routes(client):
+    schema = client.get(f"{API}/openapi.json")
+    assert schema.status_code == 200
+    paths = schema.json()["paths"]
+    assert f"{API}/players" in paths
+    assert not [p for p in paths if p.startswith(f"{API}/admin")]
+    docs = client.get(f"{API}/docs")
+    assert docs.status_code == 200
+    assert docs.headers["content-type"].startswith("text/html")
+    assert f"{API}/openapi.json" in docs.text
+
+
 # ------------------------------------------------------------------ contract alignment
 def test_valuation_matches_frontend_contract(client, season_player):
     season, top = season_player

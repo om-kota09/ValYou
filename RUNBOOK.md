@@ -89,7 +89,7 @@ it up (single-player pages use it immediately).
 ## 4. Serving
 
 ```bash
-uv run valyou serve --port 8000      # API; docs at http://127.0.0.1:8000/docs
+uv run valyou serve --port 8000      # API; docs at http://127.0.0.1:8000/api/v1/docs
 uv run valyou worker                 # job worker; run one per machine (SQLite) or several (PostgreSQL)
 cd apps/web && npm run dev           # web on :5173
 cd apps/web && npm run build         # static build in apps/web/dist (serve behind a proxy for /api)
