@@ -68,7 +68,7 @@ export function HistoryChart({ points, highlightSeason }: { points: HistoryPoint
   return (
     <div className="h-[320px] w-full" role="img" aria-label={`Worth over ${points.length} updates with its likely range, salary and typical pay.`}>
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart accessibilityLayer={false} data={rows} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
+        <ComposedChart accessibilityLayer={false} data={rows} margin={{ top: 8, right: 28, bottom: 4, left: 4 }}>
           <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
           <XAxis dataKey="as_of" tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: 'var(--border-strong)' }} tickFormatter={(v: string) => (v.includes('start') ? '' : v.slice(0, 7))} minTickGap={24} />
           <YAxis tickFormatter={moneyAxis} tick={AXIS_TICK} tickLine={false} axisLine={false} width={62} />
