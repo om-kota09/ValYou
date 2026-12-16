@@ -1,12 +1,15 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Bar, BarChart, CartesianGrid, ErrorBar, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Legend, Rectangle, ResponsiveContainer, Tooltip, XAxis, YAxis, type BarShapeProps, type LegendPayload } from 'recharts'
 import { useMeta } from '../lib/meta'
+import { ChartTip } from '../components/charts'
 import { PlayerSearch } from '../components/PlayerSearch'
 import { Card, ErrorState, Loading, Notice, PageHeader, Segmented, Verdict } from '../components/ui'
-import { apiGet, type PlayersResponse, type Valuation } from '../lib/api'
-import { date, money, moneyAxis, num, pct, WINDOW_LABELS } from '../lib/format'
+import { apiGet, type PlayerInfo, type PlayersResponse, type Valuation } from '../lib/api'
+import { AXIS_TICK } from '../lib/chartStyle'
+import { date, FEATURE_SHORT, money, moneyAxis, niceTicks, num, pct, WINDOW_LABELS } from '../lib/format'
 import { TYPICAL, WORTH, likely } from '../lib/words'
 
 interface CompareResponse {
@@ -18,6 +21,84 @@ interface CompareResponse {
 }
 
 const WINDOWS = ['last_30_days', 'season_to_date', 'season'] as const
+
+interface ChartRow {
+  name: string
+  full: string
+  value: number
+  lo: number | null
+  hi: number | null
+  salary: number | null
+  market: number | null
+  v: Valuation
+}
+
+// Legend entries in the same order as the bars, not alphabetical.
+const LEGEND_ORDER: Record<string, number> = { value: 0, salary: 1, market: 2 }
+
+/** Surname only, cut to `max` characters so every player keeps a readable tick on a phone. */
+function surname(full: string, max: number): string {
+  const last = full.split(' ').slice(-1)[0] ?? full
+  return last.length > max ? `${last.slice(0, max - 1)}…` : last
+}
+
+/** The worth bar plus a whisker from the low to the high end of its likely range. */
+function WorthBar(props: BarShapeProps) {
+  const { x, y, width, height, fill } = props
+  const r = props.payload as ChartRow | undefined
+  let whisker = null
+  if (r && r.lo !== null && r.hi !== null && r.value > 0 && height > 0) {
+    // The bar runs from 0 (its bottom edge) to the estimate (its top edge), so the scale is linear in between.
+    const bottom = y + height
+    const at = (d: number) => bottom - (Math.max(0, d) / r.value) * height
+    const cx = x + width / 2
+    const cap = Math.min(6, width / 3)
+    const lines = (
+      <>
+        <line x1={cx} x2={cx} y1={at(r.hi)} y2={at(r.lo)} />
+        <line x1={cx - cap} x2={cx + cap} y1={at(r.hi)} y2={at(r.hi)} />
+        <line x1={cx - cap} x2={cx + cap} y1={at(r.lo)} y2={at(r.lo)} />
+      </>
+    )
+    whisker = (
+      <g data-testid="range-whisker" strokeLinecap="round">
+        {/* A surface-coloured halo keeps the whisker readable where it crosses its own bar. */}
+        <g stroke="var(--surface)" strokeWidth={4}>
+          {lines}
+        </g>
+        <g stroke="var(--chart-1)" strokeWidth={2}>
+          {lines}
+        </g>
+      </g>
+    )
+  }
+  return (
+    <g>
+      <Rectangle x={x} y={y} width={width} height={height} fill={fill} />
+      {whisker}
+    </g>
+  )
+}
+
+function CompareTip({ active, row }: { active?: boolean; row?: ChartRow }) {
+  if (!active || !row) return null
+  const v = row.v
+  return (
+    <ChartTip>
+      <div className="font-semibold">{row.full}</div>
+      <div className="tnum">
+        {WORTH} {money(row.value)} {row.lo !== null && row.hi !== null && <span className="text-muted">({likely(row.lo, row.hi)})</span>}
+      </div>
+      <div className="tnum">Paid {row.salary === null ? <span className="text-muted">not known</span> : money(row.salary)}</div>
+      <div className="tnum">
+        {TYPICAL} {row.market === null ? '—' : money(row.market)}
+      </div>
+      <div>{v.salary.amount === null ? <Verdict worth={v.value.estimate} against={v.market?.estimate} basis="typical" /> : <Verdict worth={v.value.estimate} against={v.salary.amount} basis="pay" />}</div>
+    </ChartTip>
+  )
+}
+
+const feature = (f: string | undefined) => (f ? (FEATURE_SHORT[f] ?? f) : '—')
 
 export default function Compare() {
   const meta = useMeta()
@@ -47,19 +128,41 @@ export default function Compare() {
     queryFn: ({ signal }) => apiGet<PlayersResponse>('/players', { season, sort: 'value', order: 'desc', min_games: 20, page_size: 8 }, signal),
     enabled: ids.length < 2 && !!season,
   })
+  // Chip names share the profile's cache key, so a player opened from a profile is already cached.
+  // Width of the chart, so x-axis names can be cut to fit their slot (four players on a 320px phone).
+  const [chartWidth, setChartWidth] = useState(0)
+  const infos = useQueries({
+    queries: ids.map((id) => ({ queryKey: ['player', id], queryFn: ({ signal }: { signal: AbortSignal }) => apiGet<PlayerInfo>(`/players/${id}`, undefined, signal) })),
+  })
+  const nameOf = (id: number, i: number): string => {
+    const known = infos[i]?.data?.name
+    if (known) return known
+    const p = q.data?.players.find((x) => x.player_id === id)
+    if (p) return p.ok ? p.valuation.player.name : (p.name ?? `Player ${id}`)
+    return `Player ${id}`
+  }
   if (meta.isError) return <ErrorState error={meta.error} onRetry={() => meta.refetch()} />
   if (!meta.data) return <Loading rows={5} />
   const suggestions = (top.data?.items ?? []).filter((r) => !ids.includes(r.player_id))
   const oks = (q.data?.players ?? []).filter((p): p is { player_id: number; ok: true; valuation: Valuation } => p.ok)
   const fails = (q.data?.players ?? []).filter((p): p is { player_id: number; ok: false; name: string | null; reason: string } => !p.ok)
-  const chart = oks.map((p) => ({
-    name: p.valuation.player.name.split(' ').slice(-1)[0],
+  // About 7px per character at the axis font size; 78px goes to the y axis and margins.
+  const nameMax = chartWidth > 0 && oks.length > 0 ? Math.max(4, Math.min(10, Math.floor((chartWidth - 78) / oks.length / 7.5))) : 10
+  const chart: ChartRow[] = oks.map((p) => ({
+    name: surname(p.valuation.player.name, nameMax),
     full: p.valuation.player.name,
     value: p.valuation.value.estimate,
-    err: [p.valuation.value.estimate - p.valuation.value.lo, p.valuation.value.hi - p.valuation.value.estimate],
+    lo: p.valuation.value.lo ?? null,
+    hi: p.valuation.value.hi ?? null,
     salary: p.valuation.salary.amount,
     market: p.valuation.market?.estimate ?? null,
+    v: p.valuation,
   }))
+  // The y axis must reach the top of every likely range, or a whisker would run off the plot.
+  const yAxis = niceTicks(Math.max(1, ...chart.flatMap((r) => [r.value, r.hi ?? 0, r.salary ?? 0, r.market ?? 0])))
+  const chartLabel = chart
+    .map((r) => `${r.full} worth ${money(r.value)}${r.salary !== null ? ` vs paid ${money(r.salary)}` : r.market !== null ? ` vs typical pay ${money(r.market)}` : ''}`)
+    .join('; ')
   const rows: [string, (v: Valuation) => React.ReactNode][] = [
     [WORTH, (v) => <>{money(v.value.estimate)} <span className="text-muted">({likely(v.value.lo, v.value.hi)})</span></>],
     ['Paid', (v) => (v.salary.amount === null ? <span className="text-muted">not known</span> : money(v.salary.amount))],
@@ -74,8 +177,8 @@ export default function Compare() {
     ['Blended TS%', (v) => pct(v.evidence.blended.ts_pct)],
     ['Blended ast /100', (v) => num(v.evidence.blended.ast_100, 1)],
     ['Blended on-court +/- /100', (v) => num(v.evidence.blended.pm_100, 1, { signed: true })],
-    ['Top positive driver', (v) => v.contribution.drivers?.top_positive[0]?.feature ?? '—'],
-    ['Top negative driver', (v) => v.contribution.drivers?.top_negative[0]?.feature ?? '—'],
+    ['Top positive driver', (v) => feature(v.contribution.drivers?.top_positive[0]?.feature)],
+    ['Top negative driver', (v) => feature(v.contribution.drivers?.top_negative[0]?.feature)],
   ]
   return (
     <div className="space-y-4">
@@ -115,9 +218,8 @@ export default function Compare() {
         </div>
         {ids.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
-            {ids.map((id) => {
-              const name = q.data?.players.find((p) => p.player_id === id)
-              const label = name ? (name.ok ? name.valuation.player.name : (name.name ?? `#${id}`)) : `Player ${id}`
+            {ids.map((id, i) => {
+              const label = nameOf(id, i)
               return (
                 <span key={id} className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-2 py-1 pl-3 pr-1 text-[13px]">
                   {label}
@@ -131,7 +233,7 @@ export default function Compare() {
         )}
       </Card>
       {ids.length < 2 && (
-        <Card title="Add at least two players" subtitle={`Search above, or start from the highest estimated values in ${season}. Comparisons align every player on the same cutoff and model.`}>
+        <Card title={ids.length === 1 ? `Compare ${nameOf(ids[0], 0)} with…` : 'Add at least two players'} subtitle={`Search above, or start from the highest estimated values in ${season}. Comparisons align every player on the same cutoff and model.`}>
           {suggestions.length === 0 ? (
             top.isLoading ? <Loading rows={2} /> : null
           ) : (
@@ -162,17 +264,15 @@ export default function Compare() {
           {!q.data.aligned_model_versions && <Notice>Players were valued with different model versions.</Notice>}
           {oks.length > 0 && (
             <Card title={`Worth, pay and typical pay · ${season} as of ${date(q.data.as_of)}`} subtitle="The thin line on each worth bar shows its likely range.">
-              <div className="h-[300px] w-full" role="img" aria-label="Grouped bars comparing worth, salary and typical pay for each player.">
-                <ResponsiveContainer width="100%" height="100%">
+              <div className="h-[300px] w-full" role="img" aria-label={`${chartLabel}.`}>
+                <ResponsiveContainer width="100%" height="100%" onResize={(w) => setChartWidth(w)}>
                   <BarChart accessibilityLayer={false} data={chart} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
                     <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fill: 'var(--muted)', fontSize: 12 }} />
-                    <YAxis tickFormatter={moneyAxis} tick={{ fill: 'var(--muted)', fontSize: 12 }} width={62} />
-                    <Tooltip formatter={(v) => money(Number(v))} labelFormatter={(_, p) => (p?.[0]?.payload as { full?: string })?.full ?? ''} />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="value" name="Worth" fill="var(--chart-1)" isAnimationActive={false}>
-                      <ErrorBar dataKey="err" stroke="var(--text)" width={6} />
-                    </Bar>
+                    <XAxis dataKey="name" interval={0} tick={AXIS_TICK} />
+                    <YAxis domain={[0, yAxis.top]} ticks={yAxis.ticks} tickFormatter={moneyAxis} tick={AXIS_TICK} width={62} />
+                    <Tooltip cursor={{ fill: 'var(--surface-2)' }} content={({ active, payload }) => <CompareTip active={active} row={payload?.[0]?.payload as ChartRow | undefined} />} />
+                    <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={(item: LegendPayload) => LEGEND_ORDER[String(item.dataKey)] ?? 9} />
+                    <Bar dataKey="value" name="Worth" fill="var(--chart-1)" isAnimationActive={false} shape={WorthBar} />
                     <Bar dataKey="salary" name="Paid" fill="var(--chart-3)" isAnimationActive={false} />
                     <Bar dataKey="market" name="Typical pay" fill="var(--chart-2)" isAnimationActive={false} />
                   </BarChart>

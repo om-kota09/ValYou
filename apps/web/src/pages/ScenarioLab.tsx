@@ -2,11 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Play, Square } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useMeta } from '../lib/meta'
+import { ChartTip } from '../components/charts'
 import { PlayerSearch } from '../components/PlayerSearch'
 import { Badge, Card, Delta, Empty, ErrorState, InfoTip, Loading, Notice, PageHeader, Segmented, Spinner, Stat } from '../components/ui'
 import { apiGet, apiPost, type Job, type SimulationResult, type Valuation } from '../lib/api'
+import { AXIS_TICK } from '../lib/chartStyle'
 import { date, money, moneyAxis, num, pct } from '../lib/format'
 
 interface Team {
@@ -100,7 +102,12 @@ export default function ScenarioLab() {
   const running = status.data && ['queued', 'running'].includes(status.data.status)
   const res = status.data?.status === 'succeeded' ? status.data.result : null
   const teamName = (id: number | null) => teams.data?.find((t) => t.id === id)?.tricode ?? '—'
-  const hist = res ? res.histogram_value.counts.map((n, i) => ({ x: (res.histogram_value.edges[i] + res.histogram_value.edges[i + 1]) / 2, n })) : []
+  const hist = res ? res.histogram_value.counts.map((n, i) => ({ x: (res.histogram_value.edges[i] + res.histogram_value.edges[i + 1]) / 2, lo: res.histogram_value.edges[i], hi: res.histogram_value.edges[i + 1], n })) : []
+  const histTotal = hist.reduce((a, b) => a + b.n, 0)
+  // The x axis is categorical (one bin per bar), so a reference line sits on the bin holding the value.
+  const binAt = (v: number | null | undefined) => (v === null || v === undefined ? null : (hist.find((b, i) => v >= b.lo && (v < b.hi || (i === hist.length - 1 && v <= b.hi)))?.x ?? null))
+  const baseWorthX = binAt(base.data?.value.estimate)
+  const salaryX = binAt(base.data?.salary.amount)
   const names = new Map((ctx.data?.rotation ?? []).map((r) => [r.player_id, r.name]))
 
   if (meta.isError) return <ErrorState error={meta.error} onRetry={() => meta.refetch()} />
@@ -281,12 +288,27 @@ export default function ScenarioLab() {
                   <p className="mt-2 text-[12.5px] text-muted">{res.interval_note}</p>
                   <div className="mt-4 h-[220px] w-full" role="img" aria-label="Histogram of simulated annual value.">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart accessibilityLayer={false} data={hist} margin={{ top: 4, right: 8, left: 4, bottom: 4 }} barCategoryGap={1}>
+                      <BarChart accessibilityLayer={false} data={hist} margin={{ top: 18, right: 8, left: 4, bottom: 4 }} barCategoryGap={1}>
                         <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
-                        <XAxis dataKey="x" tickFormatter={(v: number) => moneyAxis(Math.abs(v) >= 1e6 ? Math.round(v / 1e5) * 1e5 : v)} tick={{ fill: 'var(--muted)', fontSize: 11 }} minTickGap={30} />
-                        <YAxis tick={{ fill: 'var(--muted)', fontSize: 11 }} width={40} />
-                        <Tooltip formatter={(v) => [v, 'draws']} labelFormatter={(v) => `≈ ${money(Number(v))}`} />
+                        <XAxis dataKey="x" tickFormatter={(v: number) => moneyAxis(Math.abs(v) >= 1e6 ? Math.round(v / 1e5) * 1e5 : v)} tick={AXIS_TICK} minTickGap={30} />
+                        <YAxis tick={AXIS_TICK} width={40} />
+                        <Tooltip
+                          cursor={{ fill: 'var(--surface-2)' }}
+                          content={({ active, payload }) => {
+                            const b = payload?.[0]?.payload as (typeof hist)[number] | undefined
+                            if (!active || !b) return null
+                            return (
+                              <ChartTip>
+                                <div className="tnum">
+                                  Between {money(b.lo)} and {money(b.hi)} · {pct(histTotal ? b.n / histTotal : 0, 0)} of simulated outcomes
+                                </div>
+                              </ChartTip>
+                            )
+                          }}
+                        />
                         <Bar dataKey="n" fill="var(--chart-1)" isAnimationActive={false} />
+                        {baseWorthX !== null && <ReferenceLine x={baseWorthX} stroke="var(--chart-1)" strokeDasharray="4 3" strokeWidth={1.5} label={{ value: 'Baseline worth', position: 'top', fill: 'var(--muted)', fontSize: 11 }} />}
+                        {salaryX !== null && <ReferenceLine x={salaryX} stroke="var(--chart-3)" strokeDasharray="4 3" strokeWidth={1.5} label={{ value: 'Salary', position: 'top', fill: 'var(--muted)', fontSize: 11 }} />}
                       </BarChart>
                     </ResponsiveContainer>
                   </div>

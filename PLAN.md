@@ -83,3 +83,8 @@ Code is pushed to `main` and CI runs on it. Each Cloud Run deploy waits for Om's
       as in the NBA search, the verdict sort uses the gap to typical pay, the empty Salary column is
       hidden, Player sorts A to Z on the first click, and the MLB overview links to the full
       ranking. Regression tests: `tests/test_nfl.py`, `tests/test_mlb.py`, `e2e/flows.spec.ts`.
+- [x] The Compare chart promised a range line on each worth bar but drew none, dropped a name on
+      phones, listed drivers as "pts_100", labelled a player from a profile "Player 822", and both
+      Compare and Scenario Lab showed white tooltips in dark mode. Each worth bar now draws its
+      range, names fit their slot, drivers and chips use real names, tooltips follow the theme, and
+      the Scenario Lab histogram marks baseline worth and salary. Regression test: `e2e/flows.spec.ts`.

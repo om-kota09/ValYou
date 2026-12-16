@@ -6,7 +6,7 @@ import { date, FEATURE_SHORT, money, moneyAxis, niceTicks, num } from '../lib/fo
 
 /** The one tooltip look used by every chart. */
 export function ChartTip({ children }: { children: ReactNode }) {
-  return <div className="rounded-md border border-border bg-surface px-3 py-2 text-[12.5px] leading-relaxed shadow-[var(--shadow-pop)]">{children}</div>
+  return <div data-testid="chart-tip" className="rounded-md border border-border bg-surface px-3 py-2 text-[12.5px] leading-relaxed shadow-[var(--shadow-pop)]">{children}</div>
 }
 
 

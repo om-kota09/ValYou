@@ -67,10 +67,44 @@ test('compare aligns two players', async ({ page, request }) => {
   await page.screenshot({ path: 'e2e/out/compare.png', fullPage: true })
 })
 
-test('compare suggests players when none are chosen', async ({ page }) => {
+test('compare suggests players when none are chosen', async ({ page }, testInfo) => {
   await page.goto('/nba/compare')
   await page.getByRole('button', { name: 'Compare the top 3' }).click()
   await expect(page.getByRole('cell', { name: 'Worth', exact: true })).toBeVisible()
+  // Every worth bar draws its likely range, and every player keeps an x-axis label.
+  await expect(page.locator('[data-testid=range-whisker]')).toHaveCount(3)
+  await expect(page.locator('.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value').filter({ visible: true })).toHaveCount(3)
+  // Driver rows show readable names, not raw feature codes such as pts_100.
+  await expect(page.getByRole('cell', { name: /_100\b/ })).toHaveCount(0)
+  if (testInfo.project.name !== 'desktop') return
+  const bar = page.locator('.recharts-bar-rectangle').first()
+  await bar.hover()
+  const tip = page.locator('[data-testid=chart-tip]')
+  await expect(tip).toContainText('likely')
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+  await page.mouse.move(0, 0)
+  await bar.hover()
+  await expect(tip).toBeVisible()
+  expect(await tip.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgb(255, 255, 255)')
+})
+
+test('compare keeps four player names apart on a 320px phone', async ({ page, request }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'sets its own viewport')
+  const items = (await (await request.get('/api/v1/players?sort=value&order=desc&min_games=20&page_size=4')).json()).items as { player_id: number }[]
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto(`/nba/compare?ids=${items.map((r) => r.player_id).join(',')}`)
+  const ticks = page.locator('.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value').filter({ visible: true })
+  await expect(ticks).toHaveCount(4)
+  await expect(page.locator('[data-testid=range-whisker]')).toHaveCount(4)
+  const boxes = await ticks.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right })))
+  boxes.sort((x, y) => x.left - y.left)
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i].left).toBeGreaterThanOrEqual(boxes[i - 1].right)
+})
+
+test('compare names a single chosen player', async ({ page, request }) => {
+  const first = (await (await request.get('/api/v1/players?page_size=1')).json()).items[0] as { player_id: number; name: string }
+  await page.goto(`/nba/compare?ids=${first.player_id}`)
+  await expect(page.getByRole('button', { name: `Remove ${first.name}` })).toBeVisible()
 })
 
 test('scenario lab runs a simulation', async ({ page, request }) => {
