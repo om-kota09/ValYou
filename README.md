@@ -101,7 +101,9 @@ FiveThirtyEight (CC BY 4.0, through 2021-22) and salaries from erikgregorywebb/d
 2019-20). With a Kaggle API token the app also pulls box scores from 2024-25 through the current
 season, salaries from 2020-21 on (contracted amounts for the current season), and accolades. Off-season moves come from Wikipedia and player photos from Wikimedia
 Commons. Raw files are downloaded at build time and never committed; every file's hash is recorded,
-and the hashes together form the `data_version` shown in the app. See
+and the hashes together form the `data_version` shown in the app. The NBA game-log table has
+455,359 player-game rows for 2010-11 to 2023-24 and grows with each daily refresh; the row counts
+and the seasons each model trains on are in [docs/evaluation-report.md](docs/evaluation-report.md#data-size). See
 [DATA_SOURCES.md](DATA_SOURCES.md) for coverage, licenses and known data problems.
 
 ## NFL

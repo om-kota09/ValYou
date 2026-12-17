@@ -59,6 +59,32 @@ At the 2019-20 cap ($109.1M), a test MAE of 0.034 of cap is about $3.8M. Errors 
 25+ mpg players (0.050 of cap) than for bench players (0.013 under 15 mpg), mostly because rookie-scale stars and
 max contracts follow rules the model cannot see.
 
+**What the market model is trained on.** Each training row is one player in one salary season, with
+features built from that player's games in the season before. The training salary seasons are 2011-12
+to 2016-17 (2,276 player-seasons), so the training features come from the 2010-11 to 2015-16 game
+logs: 193,461 player-game rows. Validation (2017-18), calibration (2018-19) and test (2019-20) use
+the later seasons' games. The model never sees the full game-log table at once.
+
+## Data size
+
+Measured on 2026-12-16 on a full build of the live data. The `player_game_logs` table holds one row
+per player per game, including did-not-play entries (status other than `played`) and playoff games.
+
+| Rows | Player-game rows | Of which played |
+|---|---:|---:|
+| 2010-11 to 2023-24 (dated before 2024-07-01) | 455,359 | 376,088 |
+| 2010-11 to 2015-16 (market model training features) | 193,461 | 159,914 |
+| Whole table, through 2026-12-06 | 534,071 | 440,091 |
+
+The table grows with every daily refresh, so the last row changes; the first two are fixed seasons and
+stay the same unless a source corrects old box scores. To reproduce against any built database:
+
+```sql
+SELECT count(*), sum(status = 'played') FROM player_game_logs WHERE game_date < '2024-07-01';
+SELECT count(*), sum(status = 'played') FROM player_game_logs WHERE game_date < '2016-07-01';
+SELECT count(*), sum(status = 'played') FROM player_game_logs;
+```
+
 ## Coverage at in-season cutoffs
 
 Intervals are calibrated on end-of-season features, but the app serves estimates at every monthly
